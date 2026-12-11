@@ -9,6 +9,9 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Prisma CLI (migrate) memakai DIRECT_URL jika di-set, misalnya koneksi
+    // langsung/session pooler Supabase (port 5432).
+    // Jika kosong, kembali ke DATABASE_URL.
+    url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
   },
 });
