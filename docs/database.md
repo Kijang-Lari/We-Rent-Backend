@@ -36,7 +36,7 @@ Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
 Supabase exposes tables in `public` through its Data API (REST/GraphQL) using
 the `anon` and `authenticated` roles. In the Team 1 project, default privileges
 for tables created by `postgres` grant those roles broad access, and tables
-created by a migration do not get Row Level Security (RLS) automatically.
+created by a migration may not get Row Level Security (RLS) automatically.
 
 Team 1 data is served only by the NestJS backend through its direct database
 connection, so migration `20261211110000_secure_team1_tables`:
@@ -48,11 +48,11 @@ connection, so migration `20261211110000_secure_team1_tables`:
 
 Resulting access:
 
-| Role | Access to `Product` / `Review` |
+| Role | Access to `Product`, `Review` and `_prisma_migrations` |
 |---|---|
 | `anon`, `authenticated` (Data API) | None: `permission denied` |
-| `service_role` | Unchanged: full access (bypasses RLS); server-side key only |
-| `postgres` (backend, table owner) | Full access; RLS does not apply to the owner |
+| `service_role` | Privileges unchanged; server-side key only. Bypasses RLS under Supabase's standard configuration (`BYPASSRLS`); not yet verified on the Team 1 project |
+| `DATABASE_URL` role (backend and Prisma migrations; table owner) | Full access; RLS does not apply to the owner |
 
 Do not use `FORCE ROW LEVEL SECURITY` on these tables: it would apply RLS to the
 owner and hide all rows from the backend. Exposing data through the Data API
@@ -60,8 +60,8 @@ later requires an explicit `GRANT` plus RLS policies in a new migration.
 
 The revokes are skipped automatically on PostgreSQL databases without the
 Supabase roles (local databases, CI). Any future table, sequence or function
-created in `public` receives Supabase's default privileges again and needs the
-same treatment in its migration.
+created in `public` may receive Supabase's default privileges again and then
+needs the same treatment in its migration.
 
 ## Migrations
 
