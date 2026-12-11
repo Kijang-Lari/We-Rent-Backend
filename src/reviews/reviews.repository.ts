@@ -6,26 +6,13 @@ import type { Product } from '../../generated/prisma/client';
 export class ReviewsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findProductById(productId: string): Promise<Product | null> {
-    return this.prisma.product.findUnique({
-      where: {
-        id: productId
-      }
-    })
-  }
-
-  //karena layer ini berkomunikasi dengan database, jadi aku pakai async
+ // Menghitung seluruh review yang terhubung dengan productId tertentu.
+ // Review tanpa fit feedback (null) tetap dihitung.
   async countByProductId(productId: string): Promise<number> {
-    return this.prisma.review.count({
-      where: {
-        productId: productId,
-      }
-    })
+  return this.prisma.review.count({
+    where: {
+      productId,
+      },
+    });
   }
-
-  
-
-
-
-
 }
