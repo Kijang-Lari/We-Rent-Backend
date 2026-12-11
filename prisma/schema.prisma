@@ -31,3 +31,5 @@ model Review {
 
   product Product @relation(fields: [productId], references: [id])
 }
+
+
