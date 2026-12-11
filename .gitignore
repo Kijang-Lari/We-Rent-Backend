@@ -3,6 +3,13 @@
 /node_modules
 /build
 
+# AI agent config (lokal)
+AGENTS.md
+CLAUDE.md
+.claude/
+.windsurfrules
+.windsurf/
+
 # Logs
 logs
 *.log
