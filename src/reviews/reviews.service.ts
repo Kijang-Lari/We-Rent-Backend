@@ -39,7 +39,8 @@ export class ReviewsService {
 
   // Mengambil total jumlah review berdasarkan productID
   // Proses pengambilan data diserahkan ke ReviewsRepository
-  async getReviewCount(productId: string): Promise<number> {
-    return this.reviewsRepository.countByProductId(productId);
-  }
-}
+ async getReviewCount(productId: string): Promise<number> {
+  const count = await this.reviewsRepository.countByProductId(productId);
+
+  return count;
+}}
