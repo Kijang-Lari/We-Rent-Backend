@@ -31,6 +31,38 @@ Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
   the fit distribution filter reviews by product, and PostgreSQL does not index
   foreign-key columns automatically.
 
+## Security (Supabase Data API)
+
+Supabase exposes tables in `public` through its Data API (REST/GraphQL) using
+the `anon` and `authenticated` roles. In the Team 1 project, default privileges
+for tables created by `postgres` grant those roles broad access, and tables
+created by a migration do not get Row Level Security (RLS) automatically.
+
+Team 1 data is served only by the NestJS backend through its direct database
+connection, so migration `20261211110000_secure_team1_tables`:
+
+- enables RLS on `Product`, `Review` and `_prisma_migrations`, with **no
+  policies** (roles subject to RLS see no rows);
+- revokes all table privileges on those tables from `anon` and `authenticated`;
+- leaves `service_role` privileges and global default privileges unchanged.
+
+Resulting access:
+
+| Role | Access to `Product` / `Review` |
+|---|---|
+| `anon`, `authenticated` (Data API) | None: `permission denied` |
+| `service_role` | Unchanged: full access (bypasses RLS); server-side key only |
+| `postgres` (backend, table owner) | Full access; RLS does not apply to the owner |
+
+Do not use `FORCE ROW LEVEL SECURITY` on these tables: it would apply RLS to the
+owner and hide all rows from the backend. Exposing data through the Data API
+later requires an explicit `GRANT` plus RLS policies in a new migration.
+
+The revokes are skipped automatically on PostgreSQL databases without the
+Supabase roles (local databases, CI). Any future table, sequence or function
+created in `public` receives Supabase's default privileges again and needs the
+same treatment in its migration.
+
 ## Migrations
 
 The config file is named `prisma7.config.ts`, so every Prisma CLI command needs
