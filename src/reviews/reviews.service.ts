@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ReviewsRepository } from './reviews.repository';
 import {
   FitDistributionDto,
@@ -6,10 +6,22 @@ import {
   ReviewSummaryResponseDto,
   OverallFit,
 } from './dto/review-summary-response.dto';
+import type { Product } from '../../generated/prisma/client';
 
 @Injectable()
 export class ReviewsService {
     constructor(private readonly reviewsRepository: ReviewsRepository) {}
+
+
+    //method untuk menemukan product Id
+    async findOne(productId: string): Promise<Product> {
+        const isProductExist = await this.reviewsRepository.findProductById(productId)
+        if(!isProductExist) {
+          throw new NotFoundException(`Product ${productId} was not found`)
+        }
+        return isProductExist
+    }
+
 
     // Mengambil total jumlah review berdasarkan productID
     // Proses pengambilan data diserahkan ke ReviewsRepository
