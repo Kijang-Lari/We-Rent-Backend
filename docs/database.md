@@ -51,7 +51,7 @@ Resulting access:
 | Role | Access to `Product`, `Review` and `_prisma_migrations` |
 |---|---|
 | `anon`, `authenticated` (Data API) | None: `permission denied` |
-| `service_role` | Privileges unchanged; server-side key only. Bypasses RLS under Supabase's standard configuration (`BYPASSRLS`); not yet verified on the Team 1 project |
+| `service_role` | Privileges unchanged; server-side key only. Bypasses RLS (`BYPASSRLS`, verified on the Team 1 project) |
 | `DATABASE_URL` role (backend and Prisma migrations; table owner) | Full access; RLS does not apply to the owner |
 
 Do not use `FORCE ROW LEVEL SECURITY` on these tables: it would apply RLS to the
