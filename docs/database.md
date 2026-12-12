@@ -3,9 +3,10 @@
 This backend uses **PostgreSQL (Supabase)** through **Prisma 7** with the
 `@prisma/adapter-pg` driver adapter.
 
-Team 1 only needs two tables: `Product` (identity only) and `Review`
-(product link + optional fit feedback). Rating, review text, media and other
-Team 2 / catalogue data are intentionally **not** part of this schema.
+Team 1 uses two tables: `Product` (the information shown on the Product
+Detail Page) and `Review` (product link + optional fit feedback). Rating,
+review text, media and other Team 2 data are intentionally **not** part of
+this schema.
 
 ## Environment variables
 
@@ -24,7 +25,11 @@ Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
 
 `prisma/schema.prisma`:
 
-- `Product` — `id` (UUID string).
+- `Product` — `id` (UUID string), plus `name`, `description`, `rentalPrice`
+  (whole rupiah for one rental of `rentalDurationDays` days),
+  `rentalDurationDays`, `imageUrl` and `createdAt`, added by migration
+  `20261211140000_add_product_details`. The detail columns are nullable so
+  products created before them stay valid; the demo seed fills them.
 - `Review` — `id`, `productId` → `Product.id`, `fitFeedback`
   (`RUNS_SMALL | TRUE_TO_SIZE | RUNS_LARGE`, **nullable**), `createdAt`.
 - Index `Review_productId_idx` on `Review.productId`: both the review count and
@@ -108,7 +113,9 @@ the configured server.
 ## Demo seed
 
 `prisma/seed.ts` inserts six demo products and twenty demo reviews that cover
-the review-summary scenarios.
+the review-summary scenarios, and fills the product details (name,
+description, rental price and duration, image URL) of the six demo products
+(see "Demo product collection" below).
 
 ```bash
 npm run seed               # read-only dry run: checks data, prints the plan
@@ -123,10 +130,14 @@ Safety behaviour:
 - Default mode only runs `SELECT` queries.
 - Fixed IDs (`00000000-0000-4000-a000-…` products, `00000000-0000-4000-bPPP-…`
   reviews) make it idempotent: re-running inserts nothing new.
-- Inserts use `createMany` + `skipDuplicates` in one transaction. The script
-  never updates or deletes rows.
-- Before writing, it stops if a demo product already has reviews that are not
-  in the plan, or if a demo review ID exists with different data.
+- Writes run in one transaction. Inserts use `createMany` +
+  `skipDuplicates`. The script never deletes rows.
+- The only update fills the details of a demo product whose detail columns
+  are all empty; the `UPDATE` repeats that condition, so details edited by the
+  team are never overwritten.
+- It stops without writing anything if a demo product already has reviews
+  that are not in the plan, if a demo review ID exists with different data,
+  or if a demo product's details have already been edited.
 
 | Product | Reviews (`fitFeedback`) | reviewCount | totalResponses | Distribution S/T/L % | overallFit |
 |---|---|---|---|---|---|
@@ -140,3 +151,50 @@ Safety behaviour:
 Business rules: `reviewCount` includes null `fitFeedback`; `totalResponses`
 excludes it; percentage = `Math.round(count / totalResponses * 100)`; no fit
 data → `overallFit = null`; tied highest categories → `MIXED`.
+
+### Demo product collection
+
+The six demo products form a small, coherent demo collection for the Product
+Detail Page; they do not define what WeRent rents. Their presentation follows
+the PRD's Product Detail Page reference: one model wearing the garment,
+full length, on a light studio background, with the price shown as
+"Rp300.000/4 Day". Names and descriptions describe only what the photos show;
+no fabric, designer or size information is claimed.
+
+Prices: Rp300.000 / 4 days is the PRD's example; every other price is a demo
+value, not approved commercial pricing.
+
+Images: photos by Threads Atelier (@thethreadsatelier) on Unsplash, free to use
+under the [Unsplash License](https://unsplash.com/license) (attribution not
+required, given here as credit). `imageUrl` stores the photo's
+`images.unsplash.com` address; no images are stored in this project.
+
+| Product | Name | Demo price | Photo |
+|---|---|---|---|
+| `…001` | Lilac Embroidered Maxi Dress | Rp250.000 / 4 days (demo value) | [unsplash.com/photos/SS7F1edhgnk](https://unsplash.com/photos/woman-in-a-long-purple-dress-with-white-trim-SS7F1edhgnk) |
+| `…002` | Blush Pink Ruffle Kaftan | Rp300.000 / 4 days (PRD example) | [unsplash.com/photos/dxuLyhhkKNo](https://unsplash.com/photos/woman-in-a-pink-ruffled-kaftan-with-floral-embroidery-dxuLyhhkKNo) |
+| `…003` | Maroon Embroidered Maxi Dress | Rp325.000 / 4 days (demo value) | [unsplash.com/photos/T52q5osAwTs](https://unsplash.com/photos/woman-in-a-maroon-dress-with-floral-embroidery-T52q5osAwTs) |
+| `…004` | Sky Blue Embellished Maxi Dress | Rp275.000 / 4 days (demo value) | [unsplash.com/photos/_madJct1vGk](https://unsplash.com/photos/woman-in-light-blue-dress-with-embellishments-_madJct1vGk) |
+| `…005` | Navy Cape Maxi Dress | Rp350.000 / 4 days (demo value) | [unsplash.com/photos/Lmb_bQVE7ks](https://unsplash.com/photos/woman-in-a-flowing-navy-blue-dress-with-embellished-neckline-Lmb_bQVE7ks) |
+| `…006` | White Embroidered Maxi Dress | Rp250.000 / 4 days (demo value) | [unsplash.com/photos/2yOYPC5JBxQ](https://unsplash.com/photos/woman-in-a-long-white-dress-with-embroidered-pattern-2yOYPC5JBxQ) |
+
+## Product API
+
+Public, read-only endpoints for the Product Detail Page. They ignore the
+`Authorization` header. The review summary
+(`GET /products/:productId/review-summary`) is a separate endpoint and is
+unchanged.
+
+| Endpoint | Response | Errors |
+|---|---|---|
+| `GET /products?page=1&limit=20` | `{ data: [{ id, name, rentalPrice, rentalDurationDays, imageUrl }], meta: { page, limit, total, totalPages } }`, newest first | `400` if `page` < 1 or `limit` is not 1–50 |
+| `GET /products/:id` | `{ id, name, description, rentalPrice, rentalDurationDays, imageUrl, createdAt }` | `400` if `id` is not a UUID, `404` if not found |
+
+Detail fields and `imageUrl` can be `null`.
+
+### Frontend integration note (CORS)
+
+The backend does not enable CORS. If the Next.js app calls these endpoints
+(or the review summary) from the browser, the backend must allow the
+frontend's origin. The allowed origins must be agreed with the team before
+this is added.
