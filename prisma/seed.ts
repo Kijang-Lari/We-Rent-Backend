@@ -5,8 +5,8 @@
  * Only schema-supported fields are persisted (id, productId, fitFeedback,
  * createdAt); the fixture's rating/comment/reviewerName are omitted.
  * Reviews from the previous 20-review demo seed (IDs 00000000-0000-4000-bPPP-…)
- * cause a conflict: use a separate demo database or have the BE owner
- * reconcile those rows before applying this dataset.
+ * cause a conflict in the normal seed. Replace them once with the opt-in
+ * --reconcile-legacy mode (see below and docs/database.md).
  *
  * Mode default = DRY RUN (read-only):
  *   - menghubungkan ke database dan menjalankan query baca saja
@@ -26,6 +26,13 @@
  *   npm run seed               -> dry run, read-only
  *   npm run seed -- --apply    -> insert data demo (butuh persetujuan Rio)
  *
+ * Rekonsiliasi legacy satu kali (terpisah dari seed normal):
+ *   npm run seed -- --reconcile-legacy           -> dry run, read-only
+ *   npm run seed -- --reconcile-legacy --apply   -> hapus 20 review legacy
+ *     yang terverifikasi + insert 34 review, dalam satu transaksi
+ *     (butuh persetujuan eksplisit). Berhenti tanpa menulis jika ada review
+ *     lain, legacy yang berubah/tidak lengkap, atau detail product berubah.
+ *
  * Semua ID demo memakai pola tetap agar mudah dikenali dan idempotent:
  *   Product : 00000000-0000-4000-a000-00000000000N
  *   Review  : ID tetap dari fixture all-products-reviews.seed.json
@@ -37,7 +44,7 @@
  */
 import { existsSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { FitFeedback, PrismaClient } from "../generated/prisma/client";
+import { FitFeedback, Prisma, PrismaClient } from "../generated/prisma/client";
 
 if (existsSync(".env")) {
   process.loadEnvFile(".env");
@@ -451,6 +458,341 @@ export function findReviewConflicts(
   return [...byProduct.values()];
 }
 
+// ---- Rekonsiliasi legacy satu kali (opt-in: --reconcile-legacy) ----
+// Seed demo sebelumnya (20 review) memakai ID review
+// 00000000-0000-4000-bPPP-RRRRRRRRRRRR (PPP = product, R = urutan review) dan
+// createdAt default now(), jadi createdAt-nya tidak bisa diverifikasi.
+// Hanya review yang ID, productId DAN fitFeedback-nya persis sama dengan
+// daftar di bawah yang boleh dihapus. Review lain tidak pernah dihapus.
+const legacyReviewId = (product: number, review: number): string =>
+  `00000000-0000-4000-b${String(product).padStart(3, "0")}-` +
+  String(review).padStart(12, "0");
+
+const LEGACY_FEEDBACK: [number, (FitFeedback | null)[]][] = [
+  [2, [TRUE_TO_SIZE, TRUE_TO_SIZE, TRUE_TO_SIZE, RUNS_SMALL, RUNS_LARGE, null]],
+  [3, [RUNS_SMALL, RUNS_SMALL, null, null]],
+  [4, [null, null]],
+  [5, [RUNS_SMALL, RUNS_SMALL, RUNS_LARGE, RUNS_LARGE, TRUE_TO_SIZE]],
+  [6, [RUNS_SMALL, TRUE_TO_SIZE, RUNS_LARGE]],
+];
+
+type LegacyReview = Omit<ExistingReview, "createdAt">;
+
+export const LEGACY_REVIEWS: LegacyReview[] = LEGACY_FEEDBACK.flatMap(
+  ([n, feedback]) =>
+    feedback.map((fitFeedback, i) => ({
+      id: legacyReviewId(n, i + 1),
+      productId: productId(n),
+      fitFeedback,
+    })),
+);
+
+// Mengelompokkan review yang sudah ada:
+// - legacy terverifikasi (ID + productId + fitFeedback sama) -> dihapus
+// - review demo baru dengan isi sama -> dibiarkan
+// - selain itu -> blocker: rekonsiliasi berhenti tanpa menulis apa pun.
+// Legacy harus ditemukan lengkap (20) atau tidak sama sekali.
+export function planReconciliation(
+  existing: ExistingReview[],
+  plan: SeedProduct[],
+  legacy: LegacyReview[],
+): { toDelete: ExistingReview[]; blockers: string[] } {
+  const legacyById = new Map(legacy.map((r) => [r.id, r]));
+  const plannedIds = new Set(plan.flatMap((p) => p.reviews.map((r) => r.id)));
+  const toDelete: ExistingReview[] = [];
+  const kept: ExistingReview[] = [];
+  const blockers: string[] = [];
+
+  for (const review of existing) {
+    const old = legacyById.get(review.id);
+    if (old) {
+      if (
+        old.productId === review.productId &&
+        old.fitFeedback === review.fitFeedback
+      ) {
+        toDelete.push(review);
+      } else {
+        blockers.push(
+          `${review.id}: legacy ID but productId/fitFeedback differ ` +
+            `(${review.productId}, ${review.fitFeedback ?? "null"})`,
+        );
+      }
+    } else if (plannedIds.has(review.id)) {
+      kept.push(review);
+    } else {
+      blockers.push(
+        `${review.id}: not a legacy demo review and not in the seed plan ` +
+          `(${review.productId})`,
+      );
+    }
+  }
+  for (const c of findReviewConflicts(kept, plan)) {
+    blockers.push(`${c.reviewIds.join(", ")}: demo review ID with different data`);
+  }
+  if (toDelete.length > 0 && toDelete.length !== legacy.length) {
+    blockers.push(
+      `only ${toDelete.length} of ${legacy.length} legacy demo reviews found ` +
+        "(expected all or none)",
+    );
+  }
+  return { toDelete, blockers };
+}
+
+type ReconcileState = {
+  productTotal: number;
+  reviewTotal: number;
+  toDelete: ExistingReview[];
+  toInsert: SeedReview[];
+  toFill: string[];
+  expectedReviewTotal: number;
+  blockers: string[];
+};
+
+// Hanya query baca. Dipakai untuk dry run dan diulang di dalam transaksi
+// --apply, sehingga yang ditulis selalu berdasarkan data terbaru.
+async function inspectForReconcile(
+  db: Prisma.TransactionClient,
+): Promise<ReconcileState> {
+  const productIds = DEMO_PRODUCTS.map((p) => p.id);
+  const planned = DEMO_PRODUCTS.flatMap((p) => p.reviews);
+  const productTotal = await db.product.count();
+  const reviewTotal = await db.review.count();
+  const products = await db.product.findMany({
+    where: { id: { in: productIds } },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      rentalPrice: true,
+      rentalDurationDays: true,
+      imageUrl: true,
+    },
+  });
+  const existing = await db.review.findMany({
+    where: {
+      OR: [
+        { productId: { in: productIds } },
+        { id: { in: planned.map((r) => r.id) } },
+        { id: { in: LEGACY_REVIEWS.map((r) => r.id) } },
+      ],
+    },
+    select: { id: true, productId: true, fitFeedback: true, createdAt: true },
+    orderBy: { id: "asc" },
+  });
+
+  const { toDelete, blockers } = planReconciliation(
+    existing,
+    DEMO_PRODUCTS,
+    LEGACY_REVIEWS,
+  );
+  if (products.length !== productIds.length) {
+    blockers.push(
+      `expected ${productIds.length} demo products, found ${products.length} ` +
+        "(reconciliation never creates or deletes products)",
+    );
+  }
+  const toFill: string[] = [];
+  for (const p of products) {
+    const state = detailsState(p, DEMO_DETAILS[p.id]);
+    if (state === "conflict") {
+      blockers.push(`${p.id}: product details differ from the seed plan`);
+    } else if (state === "empty") {
+      toFill.push(p.id);
+    }
+  }
+  const existingIds = new Set(existing.map((r) => r.id));
+  const toInsert = planned.filter((r) => !existingIds.has(r.id));
+
+  return {
+    productTotal,
+    reviewTotal,
+    toDelete,
+    toInsert,
+    toFill,
+    expectedReviewTotal: reviewTotal - toDelete.length + toInsert.length,
+    blockers,
+  };
+}
+
+function printReconcilePlan(s: ReconcileState): void {
+  const row = (r: { id: string; productId: string; fitFeedback: FitFeedback | null; createdAt: Date }) =>
+    `${r.id}  ${r.productId}  ${(r.fitFeedback ?? "null").padEnd(12)}  ${r.createdAt.toISOString()}`;
+  console.log(`Current rows: Product=${s.productTotal}, Review=${s.reviewTotal}`);
+  console.log(`\nLegacy demo reviews to DELETE (${s.toDelete.length}):`);
+  for (const r of s.toDelete) console.log(`  - ${row(r)}`);
+  console.log(`\nSeed reviews to INSERT (${s.toInsert.length}):`);
+  for (const r of s.toInsert) console.log(`  + ${row(r)}`);
+  console.log(
+    `\nProduct details to fill (all detail columns NULL): ${s.toFill.length}. ` +
+      "Populated details are never overwritten.",
+  );
+  console.log(
+    `Expected after: Product=${s.productTotal} (unchanged), ` +
+      `Review=${s.expectedReviewTotal}.`,
+  );
+}
+
+// Dicek di dalam transaksi setelah menulis; jika ada masalah -> rollback.
+async function verifyReconciled(
+  db: Prisma.TransactionClient,
+  expected: ReconcileState,
+): Promise<string[]> {
+  const problems: string[] = [];
+  const productIds = DEMO_PRODUCTS.map((p) => p.id);
+  const productTotal = await db.product.count();
+  const reviewTotal = await db.review.count();
+  const reviews = await db.review.findMany({
+    where: { productId: { in: productIds } },
+    select: { id: true, productId: true, fitFeedback: true, createdAt: true },
+  });
+  const legacyLeft = await db.review.count({
+    where: { id: { in: LEGACY_REVIEWS.map((r) => r.id) } },
+  });
+  const products = await db.product.findMany({
+    where: { id: { in: productIds } },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      rentalPrice: true,
+      rentalDurationDays: true,
+      imageUrl: true,
+    },
+  });
+  const plannedCount = DEMO_PRODUCTS.flatMap((p) => p.reviews).length;
+
+  if (productTotal !== expected.productTotal) {
+    problems.push(`Product=${productTotal}, expected ${expected.productTotal}`);
+  }
+  if (reviewTotal !== expected.expectedReviewTotal) {
+    problems.push(`Review=${reviewTotal}, expected ${expected.expectedReviewTotal}`);
+  }
+  if (reviews.length !== plannedCount) {
+    problems.push(`demo product reviews=${reviews.length}, expected ${plannedCount}`);
+  }
+  if (findReviewConflicts(reviews, DEMO_PRODUCTS).length > 0) {
+    problems.push("demo product reviews do not match the seed plan");
+  }
+  if (legacyLeft !== 0) problems.push(`${legacyLeft} legacy review(s) left`);
+  for (const p of products) {
+    if (detailsState(p, DEMO_DETAILS[p.id]) !== "seeded") {
+      problems.push(`${p.id}: product details not as planned`);
+    }
+  }
+  return problems;
+}
+
+async function reconcileLegacy(
+  prisma: PrismaClient,
+  apply: boolean,
+): Promise<void> {
+  console.log("Mode: --reconcile-legacy (one-time legacy demo review reconciliation)");
+
+  if (!apply) {
+    const state = await inspectForReconcile(prisma);
+    console.log("Connection OK (read-only queries succeeded).");
+    printReconcilePlan(state);
+    if (state.blockers.length > 0) {
+      console.error(
+        `\nAborting: ${state.blockers.length} issue(s) found. Nothing was written.`,
+      );
+      for (const b of state.blockers) console.error(`  ${b}`);
+      process.exitCode = 1;
+      return;
+    }
+    if (state.toDelete.length === 0) {
+      console.log("\nNo legacy demo reviews found: nothing to reconcile.");
+      return;
+    }
+    console.log(
+      "\nDRY RUN: nothing was written. Re-run with --reconcile-legacy --apply to write.",
+    );
+    return;
+  }
+
+  // ---- Write: satu transaksi Serializable, semua atau tidak sama sekali ----
+  // Rencana disusun ulang di dalam transaksi. Setiap pemeriksaan yang gagal
+  // melempar error -> PostgreSQL me-rollback seluruh transaksi.
+  const result = await prisma.$transaction(
+    async (tx) => {
+      const state = await inspectForReconcile(tx);
+      printReconcilePlan(state);
+      if (state.blockers.length > 0) {
+        throw new Error(
+          `Reconciliation blocked; nothing written:\n  ${state.blockers.join("\n  ")}`,
+        );
+      }
+      if (state.toDelete.length === 0) {
+        throw new Error("No legacy demo reviews found; nothing written.");
+      }
+
+      // Hanya baris dengan ID + productId + fitFeedback legacy yang persis sama.
+      const deleted = await tx.review.deleteMany({
+        where: {
+          OR: state.toDelete.map((r) => ({
+            id: r.id,
+            productId: r.productId,
+            fitFeedback: r.fitFeedback,
+          })),
+        },
+      });
+      if (deleted.count !== state.toDelete.length) {
+        throw new Error(
+          `Deleted ${deleted.count}, expected ${state.toDelete.length}; rolled back.`,
+        );
+      }
+
+      for (const id of state.toFill) {
+        const filled = await tx.product.updateMany({
+          where: {
+            id,
+            name: null,
+            description: null,
+            rentalPrice: null,
+            rentalDurationDays: null,
+            imageUrl: null,
+          },
+          data: DEMO_DETAILS[id],
+        });
+        if (filled.count !== 1) {
+          throw new Error(`Product ${id} changed while reconciling; rolled back.`);
+        }
+      }
+
+      const inserted = await tx.review.createMany({
+        data: state.toInsert,
+        skipDuplicates: true,
+      });
+      if (inserted.count !== state.toInsert.length) {
+        throw new Error(
+          `Inserted ${inserted.count}, expected ${state.toInsert.length}; rolled back.`,
+        );
+      }
+
+      const problems = await verifyReconciled(tx, state);
+      if (problems.length > 0) {
+        throw new Error(`Verification failed; rolled back: ${problems.join("; ")}`);
+      }
+      return {
+        deleted: deleted.count,
+        inserted: inserted.count,
+        filled: state.toFill.length,
+        reviewTotal: state.expectedReviewTotal,
+      };
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      maxWait: 10_000,
+      timeout: 30_000,
+    },
+  );
+  console.log(
+    `\nReconciled: deleted ${result.deleted} legacy review(s), inserted ` +
+      `${result.inserted} review(s), filled ${result.filled} product(s). ` +
+      `Review total now ${result.reviewTotal}. Verified against the seed plan.`,
+  );
+}
+
 // Menyembunyikan connection string jika muncul di pesan error.
 function redact(message: string): string {
   return message.replace(/postgres(ql)?:\/\/\S+/gi, "postgresql://<redacted>");
@@ -474,6 +816,12 @@ async function main(): Promise<void> {
   });
 
   try {
+    // Mode rekonsiliasi satu kali: terpisah dari alur seed normal di bawah.
+    if (process.argv.includes("--reconcile-legacy")) {
+      await reconcileLegacy(prisma, apply);
+      return;
+    }
+
     // ---- Read-only checks ----
     const [productTotal, reviewTotal] = await Promise.all([
       prisma.product.count(),

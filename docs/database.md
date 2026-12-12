@@ -141,10 +141,10 @@ Safety behaviour:
     fixture.
   - The previous 20-review demo seed used `00000000-0000-4000-bPPP-…` review
     IDs. Those rows are not in the plan, so a database that still has them
-    makes the seed stop (see below); use a separate demo database or have the
-    BE owner reconcile them.
+    makes the seed stop (see below); replace them once with the legacy
+    reconciliation below.
 - Writes run in one transaction. Inserts use `createMany` +
-  `skipDuplicates`. The script never deletes rows.
+  `skipDuplicates`. The normal seed never deletes rows.
 - The only update fills the details of a demo product whose detail columns
   are all empty; the `UPDATE` repeats that condition, so details edited by the
   team are never overwritten.
@@ -171,6 +171,33 @@ confirmation; the other five products give the same values under both.
 Business rules: `reviewCount` includes null `fitFeedback`; `totalResponses`
 excludes it; percentage = `Math.round(count / totalResponses * 100)`; no fit
 data → `overallFit = null`; tied highest categories → `MIXED`.
+
+### One-time legacy reconciliation
+
+A database seeded with the previous 20-review dataset cannot take the 34-review
+seed: the normal seed stops on the old reviews. The opt-in
+`--reconcile-legacy` mode replaces them once. It is separate from the normal
+seed and changes none of its checks.
+
+```bash
+npm run seed -- --reconcile-legacy           # read-only: prints what would be deleted and inserted
+npm run seed -- --reconcile-legacy --apply   # writes (shared DB: explicit approval first)
+```
+
+- It deletes only the 20 legacy reviews whose `id`, `productId` and
+  `fitFeedback` exactly match the previous seed (products `…002`–`…006`). Their
+  `createdAt` was set by the database, so it is not compared.
+- It stops without writing if any other review exists on a demo product, if a
+  legacy review was changed, if only some of the 20 are present, if a demo
+  product is missing, or if demo product details were edited.
+- With `--apply`, everything runs in one `Serializable` transaction: the
+  checks are repeated, then the legacy reviews are deleted, details that are
+  still empty are filled, and the 34 reviews are inserted. Before committing it
+  verifies 6 products, the expected review total, all 34 reviews matching the
+  plan (including `createdAt`), no legacy reviews left and the product
+  details. Any failure rolls the whole transaction back.
+- Products are never created, deleted or overwritten in this mode.
+- Running it again after success changes nothing (no legacy reviews left).
 
 ### Demo product collection
 
