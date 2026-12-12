@@ -30,9 +30,18 @@ export class ReviewsService {
       totalResponses: 0,
       overallFit: null,
       distribution: {
-        RUNS_SMALL: 0,
-        TRUE_TO_SIZE: 0,
-        RUNS_LARGE: 0,
+          RUNS_SMALL: {
+            count: 2,
+            percentage: 20
+          },
+          TRUE_TO_SIZE: {
+            count: 7,
+            percentage: 70
+          },
+          RUNS_LARGE: {
+            count: 1,
+            percentage: 10,
+          }
       },
     };
 

@@ -44,12 +44,12 @@ export class FitDistributionDto {
 }
 
 export class FitDistributionItemDto {
-  @ApiProperty({ description: 'Number of responses for this fit option.'})
+  @ApiProperty({ description: 'Number of responses for this fit option.', example: 2})
   @Min(0)
   @IsInt()
   count: number;
 
-  @ApiProperty({description: 'Percentage of total responses (0–100).'})
+  @ApiProperty({description: 'Percentage of total responses (0–100).', example: 20})
   @IsInt()
   @Min(0)
   @Max(100)
