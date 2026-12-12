@@ -12,9 +12,12 @@ export class ReviewsController {
   @ApiOperation({
     summary: 'Get the review summary of a product',
     description:
-      'Public, no authentication. Returns the number of reviews for the ' +
-      'product. fitSummary is currently a placeholder: totalResponses is 0, ' +
-      'overallFit is null and every distribution value is 0.',
+      'Public, no authentication. reviewCount counts every review of the ' +
+      'product. fitSummary covers only reviews with fit feedback: ' +
+      'totalResponses, a count and a two-decimal percentage per fit option ' +
+      '(percentages add up to exactly 100.00 when totalResponses > 0), and ' +
+      'overallFit: the option with the highest count, MIXED on a tie, or ' +
+      'null without fit feedback. See docs/api.md for the rounding rule.',
   })
   @ApiParam({
     name: 'productId',
