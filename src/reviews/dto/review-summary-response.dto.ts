@@ -17,24 +17,52 @@ export enum OverallFit {
   MIXED = 'MIXED',
 }
 
+export class FitDistributionItemDto {
+  @ApiProperty({
+    description: 'Number of responses for this fit option.',
+    example: 2,
+  })
+  @Min(0)
+  @IsInt()
+  count: number;
+
+  @ApiProperty({
+    description: 'Percentage of total responses (0–100).',
+    example: 20,
+  })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  percentage: number;
+}
+
 export class FitDistributionDto {
-  @ApiProperty({ description: 'Percentage (0–100).', example: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  RUNS_SMALL: number;
+  @ApiProperty({
+    type: () => FitDistributionItemDto,
+    example: { count: 2, percentage: 20 },
+  })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FitDistributionItemDto)
+  RUNS_SMALL: FitDistributionItemDto;
 
-  @ApiProperty({ description: 'Percentage (0–100).', example: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  TRUE_TO_SIZE: number;
+  @ApiProperty({
+    type: () => FitDistributionItemDto,
+    example: { count: 7, percentage: 70 },
+  })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FitDistributionItemDto)
+  TRUE_TO_SIZE: FitDistributionItemDto;
 
-  @ApiProperty({ description: 'Percentage (0–100).', example: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  RUNS_LARGE: number;
+  @ApiProperty({
+    type: () => FitDistributionItemDto,
+    example: { count: 1, percentage: 10 },
+  })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FitDistributionItemDto)
+  RUNS_LARGE: FitDistributionItemDto;
 }
 
 export class FitSummaryDto {

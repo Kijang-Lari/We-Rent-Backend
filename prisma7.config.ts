@@ -7,6 +7,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    seed: "npx tsx prisma/seed.ts"
   },
   datasource: {
     // Prisma CLI (migrate) memakai DIRECT_URL jika di-set, misalnya koneksi

@@ -1,4 +1,5 @@
 import type { FitFeedback } from '../../generated/prisma/enums';
+import { OverallFit } from './dto/review-summary-response.dto';
 
 // Mendefinisikan struktur hasil perhitungan untuk setiap kategori fitting.
 type FitDistributionItem = {
@@ -9,7 +10,7 @@ type FitDistributionItem = {
 // Mendefinisikan struktur lengkap hasil fitting aggregation.
 type FitSummaryResult = {
   totalResponses: number;
-  overallFit: FitFeedback | 'MIXED' | null;
+  overallFit: OverallFit | null;
   distribution: {
     RUNS_SMALL: FitDistributionItem;
     TRUE_TO_SIZE: FitDistributionItem;
@@ -65,6 +66,7 @@ export function calculateFitSummary(
           : Math.round((counts.RUNS_LARGE / totalResponses) * 100),
     },
   };
+
   // Mencari jumlah feedback tertinggi dari ketiga kategori.
   const highestCount = Math.max(
     counts.RUNS_SMALL,
@@ -78,12 +80,16 @@ export function calculateFitSummary(
   );
 
   // Menentukan kategori fitting yang paling banyak dipilih.
-  const overallFit: FitSummaryResult['overallFit'] =
+  const overallFit: OverallFit | null =
     totalResponses === 0
       ? null
       : highestCategories.length > 1
-        ? 'MIXED'
-        : highestCategories[0];
+        ? OverallFit.MIXED
+        : highestCategories[0] === 'RUNS_SMALL'
+        ? OverallFit.RUNS_SMALL
+        : highestCategories[0] === 'TRUE_TO_SIZE'
+        ? OverallFit.TRUE_TO_SIZE
+        : OverallFit.RUNS_LARGE;
 
   return {
     totalResponses,

@@ -26,15 +26,11 @@ export class ReviewsService {
     // Menghitung distribusi fitting berdasarkan feedback yang tersedia.
     const calculatedFitSummary = calculateFitSummary(fitFeedback);
 
-    const fitSummary: FitSummaryDto = {
-      totalResponses: 0,
-      overallFit: null,
-      distribution: {
-        RUNS_SMALL: 0,
-        TRUE_TO_SIZE: 0,
-        RUNS_LARGE: 0,
-      },
-    };
+   const fitSummary: FitSummaryDto = {
+    totalResponses: calculatedFitSummary.totalResponses,
+    overallFit: calculatedFitSummary.overallFit,
+    distribution: calculatedFitSummary.distribution,
+  };
 
     return {
       reviewCount,
@@ -44,7 +40,8 @@ export class ReviewsService {
 
   // Mengambil total jumlah review berdasarkan productID
   // Proses pengambilan data diserahkan ke ReviewsRepository
-  async getReviewCount(productId: string): Promise<number> {
-    return this.reviewsRepository.countByProductId(productId);
-  }
-}
+ async getReviewCount(productId: string): Promise<number> {
+  const count = await this.reviewsRepository.countByProductId(productId);
+
+  return count;
+}}
