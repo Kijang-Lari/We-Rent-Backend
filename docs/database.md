@@ -112,10 +112,15 @@ the configured server.
 
 ## Demo seed
 
-`prisma/seed.ts` inserts six demo products and twenty demo reviews that cover
+`prisma/seed.ts` inserts six demo products and 34 demo reviews that cover
 the review-summary scenarios, and fills the product details (name,
 description, rental price and duration, image URL) of the six demo products
 (see "Demo product collection" below).
+
+The reviews come from Kak Anton's fixture `all-products-reviews.seed.json`;
+the expected API results are in `all-products-summary.expected.json`. Only
+`id`, `productId`, `fitFeedback` and `createdAt` are stored; the fixture's
+`reviewerName`, `rating` and `comment` are not part of this schema.
 
 ```bash
 npm run seed               # read-only dry run: checks data, prints the plan
@@ -128,29 +133,71 @@ project root.
 Safety behaviour:
 
 - Default mode only runs `SELECT` queries.
-- Fixed IDs (`00000000-0000-4000-a000-…` products, `00000000-0000-4000-bPPP-…`
-  reviews) make it idempotent: re-running inserts nothing new.
+- Fixed IDs make it idempotent: re-running inserts nothing new.
+  - Products: `00000000-0000-4000-a000-00000000000N`.
+  - Reviews (taken from the fixture): `20000000-0000-4000-a000-000000000NRR`
+    for products 1 and 3–6 (`N` = product, `RR` = review, e.g. `…000000000305`);
+    product 2 uses `10000000-0000-4000-a000-00000000000R` (`R` = 1–6), as in the
+    fixture.
+  - The previous 20-review demo seed used `00000000-0000-4000-bPPP-…` review
+    IDs. Those rows are not in the plan, so a database that still has them
+    makes the seed stop (see below); replace them once with the legacy
+    reconciliation below.
 - Writes run in one transaction. Inserts use `createMany` +
-  `skipDuplicates`. The script never deletes rows.
+  `skipDuplicates`. The normal seed never deletes rows.
 - The only update fills the details of a demo product whose detail columns
   are all empty; the `UPDATE` repeats that condition, so details edited by the
   team are never overwritten.
 - It stops without writing anything if a demo product already has reviews
-  that are not in the plan, if a demo review ID exists with different data,
-  or if a demo product's details have already been edited.
+  that are not in the plan, if a demo review ID exists with a different
+  `productId`, `fitFeedback` or `createdAt` (compared to the millisecond), or
+  if a demo product's details have already been edited.
 
 | Product | Reviews (`fitFeedback`) | reviewCount | totalResponses | Distribution S/T/L % | overallFit |
 |---|---|---|---|---|---|
-| `…001` zero reviews | — | 0 | 0 | 0/0/0 | `null` |
-| `…002` clear winner | TRUE_TO_SIZE ×3, RUNS_SMALL, RUNS_LARGE, null | 6 | 5 | 20/60/20 | `TRUE_TO_SIZE` |
-| `…003` partial feedback | RUNS_SMALL ×2, null ×2 | 4 | 2 | 100/0/0 | `RUNS_SMALL` |
-| `…004` no fit feedback | null ×2 | 2 | 0 | 0/0/0 | `null` |
-| `…005` two-way tie | RUNS_SMALL ×2, RUNS_LARGE ×2, TRUE_TO_SIZE | 5 | 5 | 40/20/40 | `MIXED` |
-| `…006` three-way tie | one of each | 3 | 3 | 33/33/33 | `MIXED` |
+| `…001` runs small | RUNS_SMALL ×3, TRUE_TO_SIZE, RUNS_LARGE, null | 6 | 5 | 60/20/20 | `RUNS_SMALL` |
+| `…002` true to size | TRUE_TO_SIZE ×3, RUNS_SMALL, RUNS_LARGE, null | 6 | 5 | 20/60/20 | `TRUE_TO_SIZE` |
+| `…003` true to size, non-even split | TRUE_TO_SIZE ×4, RUNS_SMALL, RUNS_LARGE, null | 7 | 6 | 17/67/17 (see note) | `TRUE_TO_SIZE` |
+| `…004` runs large | RUNS_LARGE ×3, RUNS_SMALL, TRUE_TO_SIZE, null | 6 | 5 | 20/20/60 | `RUNS_LARGE` |
+| `…005` two-way tie | RUNS_SMALL ×2, TRUE_TO_SIZE ×2, RUNS_LARGE, null | 6 | 5 | 40/40/20 | `MIXED` |
+| `…006` no fit feedback | null ×3 | 3 | 0 | 0/0/0 | `null` |
+
+Note on `…003`: 1/6 and 4/6 are not whole percentages. The rule below gives
+17/67/17 (total 101). `all-products-summary.expected.json` expects
+16.67/66.67/16.67 (two decimals), which the rule below and the integer
+`distribution` fields of the API response do not produce. Pending team
+confirmation; the other five products give the same values under both.
 
 Business rules: `reviewCount` includes null `fitFeedback`; `totalResponses`
 excludes it; percentage = `Math.round(count / totalResponses * 100)`; no fit
 data → `overallFit = null`; tied highest categories → `MIXED`.
+
+### One-time legacy reconciliation
+
+A database seeded with the previous 20-review dataset cannot take the 34-review
+seed: the normal seed stops on the old reviews. The opt-in
+`--reconcile-legacy` mode replaces them once. It is separate from the normal
+seed and changes none of its checks.
+
+```bash
+npm run seed -- --reconcile-legacy           # read-only: prints what would be deleted and inserted
+npm run seed -- --reconcile-legacy --apply   # writes (shared DB: explicit approval first)
+```
+
+- It deletes only the 20 legacy reviews whose `id`, `productId` and
+  `fitFeedback` exactly match the previous seed (products `…002`–`…006`). Their
+  `createdAt` was set by the database, so it is not compared.
+- It stops without writing if any other review exists on a demo product, if a
+  legacy review was changed, if only some of the 20 are present, if a demo
+  product is missing, or if demo product details were edited.
+- With `--apply`, everything runs in one `Serializable` transaction: the
+  checks are repeated, then the legacy reviews are deleted, details that are
+  still empty are filled, and the 34 reviews are inserted. Before committing it
+  verifies 6 products, the expected review total, all 34 reviews matching the
+  plan (including `createdAt`), no legacy reviews left and the product
+  details. Any failure rolls the whole transaction back.
+- Products are never created, deleted or overwritten in this mode.
+- Running it again after success changes nothing (no legacy reviews left).
 
 ### Demo product collection
 
