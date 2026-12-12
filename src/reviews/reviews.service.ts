@@ -26,24 +26,11 @@ export class ReviewsService {
     // Menghitung distribusi fitting berdasarkan feedback yang tersedia.
     const calculatedFitSummary = calculateFitSummary(fitFeedback);
 
-    const fitSummary: FitSummaryDto = {
-      totalResponses: 0,
-      overallFit: null,
-      distribution: {
-          RUNS_SMALL: {
-            count: 2,
-            percentage: 20
-          },
-          TRUE_TO_SIZE: {
-            count: 7,
-            percentage: 70
-          },
-          RUNS_LARGE: {
-            count: 1,
-            percentage: 10,
-          }
-      },
-    };
+   const fitSummary: FitSummaryDto = {
+    totalResponses: calculatedFitSummary.totalResponses,
+    overallFit: calculatedFitSummary.overallFit,
+    distribution: calculatedFitSummary.distribution,
+  };
 
     return {
       reviewCount,
