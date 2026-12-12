@@ -19,8 +19,14 @@ enum FitFeedback {
 }
 
 model Product {
-  id      String   @id @default(uuid())
-  reviews Review[]
+  id                 String   @id @default(uuid())
+  name               String?
+  description        String?
+  rentalPrice        Int?
+  rentalDurationDays Int?
+  imageUrl           String?
+  createdAt          DateTime @default(now())
+  reviews            Review[]
 }
 
 model Review {
@@ -30,6 +36,8 @@ model Review {
   createdAt   DateTime     @default(now())
 
   product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
 }
 
 

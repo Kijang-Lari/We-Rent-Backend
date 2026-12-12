@@ -1,12 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ReviewsRepository } from './reviews.repository';
 import {
-  FitDistributionDto,
   FitSummaryDto,
   ReviewSummaryResponseDto,
-  OverallFit,
 } from './dto/review-summary-response.dto';
-import type { Product } from '../../generated/prisma/client';
 import { calculateFitSummary } from './fit-summary';
 
 @Injectable()

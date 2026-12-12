@@ -1,0 +1,200 @@
+# Database — Team 1 (Number of Review & Overall Fitting)
+
+This backend uses **PostgreSQL (Supabase)** through **Prisma 7** with the
+`@prisma/adapter-pg` driver adapter.
+
+Team 1 uses two tables: `Product` (the information shown on the Product
+Detail Page) and `Review` (product link + optional fit feedback). Rating,
+review text, media and other Team 2 data are intentionally **not** part of
+this schema.
+
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
+
+| Variable       | Used by                          | Notes |
+|----------------|----------------------------------|-------|
+| `PORT`         | NestJS app                       | Defaults to `3000` if empty. |
+| `DATABASE_URL` | NestJS app, seed script, Prisma CLI (fallback) | Runtime connection. On Supabase this may be the pooler URL. |
+| `DIRECT_URL`   | Prisma CLI only (optional)       | Direct or session-pooler connection (port **5432**) for migrations. Supabase's transaction pooler (port 6543) is not suitable for migrations. If empty, the CLI uses `DATABASE_URL`. |
+
+`src/main.ts` and `prisma/seed.ts` load `.env` with Node's built-in
+`process.loadEnvFile()`. Variables already set in the shell are not overwritten.
+
+## Schema
+
+`prisma/schema.prisma`:
+
+- `Product` — `id` (UUID string), plus `name`, `description`, `rentalPrice`
+  (whole rupiah for one rental of `rentalDurationDays` days),
+  `rentalDurationDays`, `imageUrl` and `createdAt`, added by migration
+  `20261211140000_add_product_details`. The detail columns are nullable so
+  products created before them stay valid; the demo seed fills them.
+- `Review` — `id`, `productId` → `Product.id`, `fitFeedback`
+  (`RUNS_SMALL | TRUE_TO_SIZE | RUNS_LARGE`, **nullable**), `createdAt`.
+- Index `Review_productId_idx` on `Review.productId`: both the review count and
+  the fit distribution filter reviews by product, and PostgreSQL does not index
+  foreign-key columns automatically.
+
+## Security (Supabase Data API)
+
+Supabase exposes tables in `public` through its Data API (REST/GraphQL) using
+the `anon` and `authenticated` roles. In the Team 1 project, default privileges
+for tables created by `postgres` grant those roles broad access, and tables
+created by a migration may not get Row Level Security (RLS) automatically.
+
+Team 1 data is served only by the NestJS backend through its direct database
+connection, so migration `20261211110000_secure_team1_tables`:
+
+- enables RLS on `Product`, `Review` and `_prisma_migrations`, with **no
+  policies** (roles subject to RLS see no rows);
+- revokes all table privileges on those tables from `anon` and `authenticated`;
+- leaves `service_role` privileges and global default privileges unchanged.
+
+Resulting access:
+
+| Role | Access to `Product`, `Review` and `_prisma_migrations` |
+|---|---|
+| `anon`, `authenticated` (Data API) | None: `permission denied` |
+| `service_role` | Privileges unchanged; server-side key only. Bypasses RLS (`BYPASSRLS`, verified on the Team 1 project) |
+| `DATABASE_URL` role (backend and Prisma migrations; table owner) | Full access; RLS does not apply to the owner |
+
+Do not use `FORCE ROW LEVEL SECURITY` on these tables: it would apply RLS to the
+owner and hide all rows from the backend. Exposing data through the Data API
+later requires an explicit `GRANT` plus RLS policies in a new migration.
+
+The revokes are skipped automatically on PostgreSQL databases without the
+Supabase roles (local databases, CI). Any future table, sequence or function
+created in `public` may receive Supabase's default privileges again and then
+needs the same treatment in its migration.
+
+## Migrations
+
+The config file is named `prisma7.config.ts`, so every Prisma CLI command needs
+`--config prisma7.config.ts`.
+
+```bash
+# Validate the schema (no database access)
+npx prisma validate --config prisma7.config.ts
+
+# Read-only: which migrations are applied to the database?
+npx prisma migrate status --config prisma7.config.ts
+
+# Read-only: print the SQL that would bring the database to the schema
+npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script --config prisma7.config.ts
+
+# Apply pending migrations (WRITES to the database — shared DB: get approval first)
+npx prisma migrate deploy --config prisma7.config.ts
+```
+
+Rules for the shared Supabase database:
+
+- Use **`migrate deploy`** to apply migrations. It never resets data, and it
+  refuses to run on a non-empty database that has no migration history.
+- **Do not** run `prisma migrate dev`, `prisma db push` or `prisma migrate reset`
+  against the shared database. `migrate dev` can offer to reset (delete) all
+  data when it detects drift.
+- `prisma db pull` without `--print` overwrites `schema.prisma`.
+- `migrate status` prints the database host; remove that line before sharing
+  the output.
+
+To create a future migration, change `schema.prisma`, then generate the SQL
+from the (up-to-date) database without writing to it:
+
+```bash
+npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script --config prisma7.config.ts
+```
+
+Review the output and save it as
+`prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql`. Avoid
+`--from-migrations`: it needs a shadow database, which Prisma would create on
+the configured server.
+
+## Demo seed
+
+`prisma/seed.ts` inserts six demo products and twenty demo reviews that cover
+the review-summary scenarios, and fills the product details (name,
+description, rental price and duration, image URL) of the six demo products
+(see "Demo product collection" below).
+
+```bash
+npm run seed               # read-only dry run: checks data, prints the plan
+npm run seed -- --apply    # inserts demo data (shared DB: get approval first)
+```
+
+`npm run seed` builds the project and runs `dist/prisma/seed.js` from the
+project root.
+
+Safety behaviour:
+
+- Default mode only runs `SELECT` queries.
+- Fixed IDs (`00000000-0000-4000-a000-…` products, `00000000-0000-4000-bPPP-…`
+  reviews) make it idempotent: re-running inserts nothing new.
+- Writes run in one transaction. Inserts use `createMany` +
+  `skipDuplicates`. The script never deletes rows.
+- The only update fills the details of a demo product whose detail columns
+  are all empty; the `UPDATE` repeats that condition, so details edited by the
+  team are never overwritten.
+- It stops without writing anything if a demo product already has reviews
+  that are not in the plan, if a demo review ID exists with different data,
+  or if a demo product's details have already been edited.
+
+| Product | Reviews (`fitFeedback`) | reviewCount | totalResponses | Distribution S/T/L % | overallFit |
+|---|---|---|---|---|---|
+| `…001` zero reviews | — | 0 | 0 | 0/0/0 | `null` |
+| `…002` clear winner | TRUE_TO_SIZE ×3, RUNS_SMALL, RUNS_LARGE, null | 6 | 5 | 20/60/20 | `TRUE_TO_SIZE` |
+| `…003` partial feedback | RUNS_SMALL ×2, null ×2 | 4 | 2 | 100/0/0 | `RUNS_SMALL` |
+| `…004` no fit feedback | null ×2 | 2 | 0 | 0/0/0 | `null` |
+| `…005` two-way tie | RUNS_SMALL ×2, RUNS_LARGE ×2, TRUE_TO_SIZE | 5 | 5 | 40/20/40 | `MIXED` |
+| `…006` three-way tie | one of each | 3 | 3 | 33/33/33 | `MIXED` |
+
+Business rules: `reviewCount` includes null `fitFeedback`; `totalResponses`
+excludes it; percentage = `Math.round(count / totalResponses * 100)`; no fit
+data → `overallFit = null`; tied highest categories → `MIXED`.
+
+### Demo product collection
+
+The six demo products form a small, coherent demo collection for the Product
+Detail Page; they do not define what WeRent rents. Their presentation follows
+the PRD's Product Detail Page reference: one model wearing the garment,
+full length, on a light studio background, with the price shown as
+"Rp300.000/4 Day". Names and descriptions describe only what the photos show;
+no fabric, designer or size information is claimed.
+
+Prices: Rp300.000 / 4 days is the PRD's example; every other price is a demo
+value, not approved commercial pricing.
+
+Images: photos by Threads Atelier (@thethreadsatelier) on Unsplash, free to use
+under the [Unsplash License](https://unsplash.com/license) (attribution not
+required, given here as credit). `imageUrl` stores the photo's
+`images.unsplash.com` address; no images are stored in this project.
+
+| Product | Name | Demo price | Photo |
+|---|---|---|---|
+| `…001` | Lilac Embroidered Maxi Dress | Rp250.000 / 4 days (demo value) | [unsplash.com/photos/SS7F1edhgnk](https://unsplash.com/photos/woman-in-a-long-purple-dress-with-white-trim-SS7F1edhgnk) |
+| `…002` | Blush Pink Ruffle Kaftan | Rp300.000 / 4 days (PRD example) | [unsplash.com/photos/dxuLyhhkKNo](https://unsplash.com/photos/woman-in-a-pink-ruffled-kaftan-with-floral-embroidery-dxuLyhhkKNo) |
+| `…003` | Maroon Embroidered Maxi Dress | Rp325.000 / 4 days (demo value) | [unsplash.com/photos/T52q5osAwTs](https://unsplash.com/photos/woman-in-a-maroon-dress-with-floral-embroidery-T52q5osAwTs) |
+| `…004` | Sky Blue Embellished Maxi Dress | Rp275.000 / 4 days (demo value) | [unsplash.com/photos/_madJct1vGk](https://unsplash.com/photos/woman-in-light-blue-dress-with-embellishments-_madJct1vGk) |
+| `…005` | Navy Cape Maxi Dress | Rp350.000 / 4 days (demo value) | [unsplash.com/photos/Lmb_bQVE7ks](https://unsplash.com/photos/woman-in-a-flowing-navy-blue-dress-with-embellished-neckline-Lmb_bQVE7ks) |
+| `…006` | White Embroidered Maxi Dress | Rp250.000 / 4 days (demo value) | [unsplash.com/photos/2yOYPC5JBxQ](https://unsplash.com/photos/woman-in-a-long-white-dress-with-embroidered-pattern-2yOYPC5JBxQ) |
+
+## Product API
+
+Public, read-only endpoints for the Product Detail Page. They ignore the
+`Authorization` header. The review summary
+(`GET /products/:productId/review-summary`) is a separate endpoint and is
+unchanged.
+
+| Endpoint | Response | Errors |
+|---|---|---|
+| `GET /products?page=1&limit=20` | `{ data: [{ id, name, rentalPrice, rentalDurationDays, imageUrl }], meta: { page, limit, total, totalPages } }`, newest first | `400` if `page` < 1 or `limit` is not 1–50 |
+| `GET /products/:id` | `{ id, name, description, rentalPrice, rentalDurationDays, imageUrl, createdAt }` | `400` if `id` is not a UUID, `404` if not found |
+
+Detail fields and `imageUrl` can be `null`.
+
+### Frontend integration note (CORS)
+
+The backend does not enable CORS. If the Next.js app calls these endpoints
+(or the review summary) from the browser, the backend must allow the
+frontend's origin. The allowed origins must be agreed with the team before
+this is added.
