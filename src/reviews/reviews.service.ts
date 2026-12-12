@@ -1,12 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ReviewsRepository } from './reviews.repository';
 import {
-  FitDistributionDto,
   FitSummaryDto,
   ReviewSummaryResponseDto,
-  OverallFit,
 } from './dto/review-summary-response.dto';
-import type { Product } from '../../generated/prisma/client';
 
 @Injectable()
 export class ReviewsService {
@@ -14,7 +11,8 @@ export class ReviewsService {
 
   //method untuk menemukan product Id
   async findOne(productId: string): Promise<ReviewSummaryResponseDto> {
-    const isProductExist = await this.reviewsRepository.findProductById(productId);
+    const isProductExist =
+      await this.reviewsRepository.findProductById(productId);
     if (!isProductExist) {
       throw new NotFoundException(`Product ${productId} was not found`);
     }
@@ -28,12 +26,12 @@ export class ReviewsService {
         RUNS_SMALL: 0,
         TRUE_TO_SIZE: 0,
         RUNS_LARGE: 0,
-      }
-
+      },
     };
 
     return {
-      reviewCount, fitSummary
+      reviewCount,
+      fitSummary,
     };
   }
 
