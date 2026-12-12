@@ -4,6 +4,7 @@ import {
   FitSummaryDto,
   ReviewSummaryResponseDto,
 } from './dto/review-summary-response.dto';
+import { calculateFitSummary } from './fit-summary';
 
 @Injectable()
 export class ReviewsService {
@@ -18,6 +19,12 @@ export class ReviewsService {
     }
 
     const reviewCount = await this.getReviewCount(productId);
+
+    // Mengambil seluruh feedback fitting yang tidak null.
+    const fitFeedback =
+      await this.reviewsRepository.findFitFeedbackByProductId(productId);
+    // Menghitung distribusi fitting berdasarkan feedback yang tersedia.
+    const calculatedFitSummary = calculateFitSummary(fitFeedback);
 
     const fitSummary: FitSummaryDto = {
       totalResponses: 0,
