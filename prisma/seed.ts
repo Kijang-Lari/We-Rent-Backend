@@ -1,11 +1,19 @@
 /**
- * WeRent demo seed — data contoh untuk review summary dan detail product.
+ * WeRent fitting seed — 34 reviews / 6 products, matching Kak Anton's
+ * fixture all-products-reviews.seed.json (expected API results:
+ * all-products-summary.expected.json).
+ * Only schema-supported fields are persisted (id, productId, fitFeedback,
+ * createdAt); the fixture's rating/comment/reviewerName are omitted.
+ * Reviews from the previous 20-review demo seed (IDs 00000000-0000-4000-bPPP-…)
+ * cause a conflict: use a separate demo database or have the BE owner
+ * reconcile those rows before applying this dataset.
  *
  * Mode default = DRY RUN (read-only):
  *   - menghubungkan ke database dan menjalankan query baca saja
  *     (count + findMany), lalu menampilkan rencana insert.
  *   - berhenti jika product demo sudah punya review yang tidak sesuai
- *     rencana (ID lain, atau ID demo dengan data berbeda).
+ *     rencana (ID lain, atau ID demo dengan productId/fitFeedback/
+ *     createdAt berbeda).
  *   - TIDAK menulis apa pun ke database.
  *
  * Mode --apply = menulis data demo dalam satu transaksi:
@@ -19,15 +27,20 @@
  *   npm run seed -- --apply    -> insert data demo (butuh persetujuan Rio)
  *
  * Semua ID demo memakai pola tetap agar mudah dikenali dan idempotent:
- *   Product: 00000000-0000-4000-a000-00000000000N
- *   Review : 00000000-0000-4000-bPPP-00000000000R  (PPP = nomor product)
+ *   Product : 00000000-0000-4000-a000-00000000000N
+ *   Review  : ID tetap dari fixture all-products-reviews.seed.json
+ *     - product 2       : 10000000-0000-4000-a000-00000000000R (R = 1–6)
+ *     - product 1,3,4,5,6: 20000000-0000-4000-a000-000000000NRR
+ *       (N = nomor product, RR = nomor review, mis. …000000000305)
+ *   Pola product 2 berbeda karena berasal dari fixture; jangan diubah
+ *   tanpa mengubah fixture-nya juga.
  */
-import { existsSync } from 'node:fs';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { FitFeedback, PrismaClient } from '../generated/prisma/client';
+import { existsSync } from "node:fs";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { FitFeedback, PrismaClient } from "../generated/prisma/client";
 
-if (existsSync('.env')) {
-  process.loadEnvFile('.env');
+if (existsSync(".env")) {
+  process.loadEnvFile(".env");
 }
 
 const { RUNS_SMALL, TRUE_TO_SIZE, RUNS_LARGE } = FitFeedback;
@@ -36,6 +49,7 @@ type SeedReview = {
   id: string;
   productId: string;
   fitFeedback: FitFeedback | null;
+  createdAt: Date;
 };
 
 type SeedProduct = {
@@ -45,54 +59,249 @@ type SeedProduct = {
 };
 
 const productId = (n: number): string =>
-  `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`;
-
-const reviewId = (product: number, review: number): string =>
-  `00000000-0000-4000-b${String(product).padStart(3, '0')}-${String(review).padStart(12, '0')}`;
-
-// Membuat satu product demo beserta review-nya dengan ID yang stabil.
-function demoProduct(
-  n: number,
-  scenario: string,
-  feedback: (FitFeedback | null)[],
-): SeedProduct {
-  const id = productId(n);
-  return {
-    id,
-    scenario,
-    reviews: feedback.map((fitFeedback, i) => ({
-      id: reviewId(n, i + 1),
-      productId: id,
-      fitFeedback,
-    })),
-  };
-}
+  `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 export const DEMO_PRODUCTS: SeedProduct[] = [
-  demoProduct(1, 'Zero reviews', []),
-  demoProduct(2, 'Multiple reviews, all categories + null, clear winner', [
-    TRUE_TO_SIZE,
-    TRUE_TO_SIZE,
-    TRUE_TO_SIZE,
-    RUNS_SMALL,
-    RUNS_LARGE,
-    null,
-  ]),
-  demoProduct(3, 'Partial feedback (one category + null)', [
-    RUNS_SMALL,
-    RUNS_SMALL,
-    null,
-    null,
-  ]),
-  demoProduct(4, 'Reviews exist but no fit feedback (all null)', [null, null]),
-  demoProduct(5, 'Two-category tie (RUNS_SMALL = RUNS_LARGE)', [
-    RUNS_SMALL,
-    RUNS_SMALL,
-    RUNS_LARGE,
-    RUNS_LARGE,
-    TRUE_TO_SIZE,
-  ]),
-  demoProduct(6, 'Three-category tie', [RUNS_SMALL, TRUE_TO_SIZE, RUNS_LARGE]),
+  {
+    id: "00000000-0000-4000-a000-000000000001",
+    scenario: "Lilac Embroidered Maxi Dress / RUNS_SMALL",
+    reviews: [
+      {
+        id: "20000000-0000-4000-a000-000000000101",
+        productId: "00000000-0000-4000-a000-000000000001",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-01T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000102",
+        productId: "00000000-0000-4000-a000-000000000001",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-02T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000103",
+        productId: "00000000-0000-4000-a000-000000000001",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-03T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000104",
+        productId: "00000000-0000-4000-a000-000000000001",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-04T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000105",
+        productId: "00000000-0000-4000-a000-000000000001",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-05T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000106",
+        productId: "00000000-0000-4000-a000-000000000001",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-06T03:00:00.000Z"),
+      },
+    ],
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000002",
+    scenario: "Blush Pink Ruffle Kaftan / TRUE_TO_SIZE",
+    reviews: [
+      {
+        id: "10000000-0000-4000-a000-000000000001",
+        productId: "00000000-0000-4000-a000-000000000002",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-01T03:00:00.000Z"),
+      },
+      {
+        id: "10000000-0000-4000-a000-000000000002",
+        productId: "00000000-0000-4000-a000-000000000002",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-02T03:00:00.000Z"),
+      },
+      {
+        id: "10000000-0000-4000-a000-000000000003",
+        productId: "00000000-0000-4000-a000-000000000002",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-03T03:00:00.000Z"),
+      },
+      {
+        id: "10000000-0000-4000-a000-000000000004",
+        productId: "00000000-0000-4000-a000-000000000002",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-04T03:00:00.000Z"),
+      },
+      {
+        id: "10000000-0000-4000-a000-000000000005",
+        productId: "00000000-0000-4000-a000-000000000002",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-05T03:00:00.000Z"),
+      },
+      {
+        id: "10000000-0000-4000-a000-000000000006",
+        productId: "00000000-0000-4000-a000-000000000002",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-06T03:00:00.000Z"),
+      },
+    ],
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000003",
+    scenario: "Maroon Embroidered Maxi Dress / TRUE_TO_SIZE",
+    reviews: [
+      {
+        id: "20000000-0000-4000-a000-000000000301",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-01T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000302",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-02T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000303",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-03T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000304",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-04T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000305",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-05T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000306",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-06T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000307",
+        productId: "00000000-0000-4000-a000-000000000003",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-07T03:00:00.000Z"),
+      },
+    ],
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000004",
+    scenario: "Sky Blue Embellished Maxi Dress / RUNS_LARGE",
+    reviews: [
+      {
+        id: "20000000-0000-4000-a000-000000000401",
+        productId: "00000000-0000-4000-a000-000000000004",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-01T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000402",
+        productId: "00000000-0000-4000-a000-000000000004",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-02T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000403",
+        productId: "00000000-0000-4000-a000-000000000004",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-03T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000404",
+        productId: "00000000-0000-4000-a000-000000000004",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-04T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000405",
+        productId: "00000000-0000-4000-a000-000000000004",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-05T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000406",
+        productId: "00000000-0000-4000-a000-000000000004",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-06T03:00:00.000Z"),
+      },
+    ],
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000005",
+    scenario: "Navy Cape Maxi Dress / MIXED",
+    reviews: [
+      {
+        id: "20000000-0000-4000-a000-000000000501",
+        productId: "00000000-0000-4000-a000-000000000005",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-01T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000502",
+        productId: "00000000-0000-4000-a000-000000000005",
+        fitFeedback: RUNS_SMALL,
+        createdAt: new Date("2026-12-02T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000503",
+        productId: "00000000-0000-4000-a000-000000000005",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-03T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000504",
+        productId: "00000000-0000-4000-a000-000000000005",
+        fitFeedback: TRUE_TO_SIZE,
+        createdAt: new Date("2026-12-04T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000505",
+        productId: "00000000-0000-4000-a000-000000000005",
+        fitFeedback: RUNS_LARGE,
+        createdAt: new Date("2026-12-05T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000506",
+        productId: "00000000-0000-4000-a000-000000000005",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-06T03:00:00.000Z"),
+      },
+    ],
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000006",
+    scenario: "White Embroidered Maxi Dress / None",
+    reviews: [
+      {
+        id: "20000000-0000-4000-a000-000000000601",
+        productId: "00000000-0000-4000-a000-000000000006",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-01T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000602",
+        productId: "00000000-0000-4000-a000-000000000006",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-02T03:00:00.000Z"),
+      },
+      {
+        id: "20000000-0000-4000-a000-000000000603",
+        productId: "00000000-0000-4000-a000-000000000006",
+        fitFeedback: null,
+        createdAt: new Date("2026-12-03T03:00:00.000Z"),
+      },
+    ],
+  },
 ];
 
 type ProductDetails = {
@@ -111,58 +320,58 @@ type ProductDetails = {
 // docs/database.md.
 export const DEMO_DETAILS: Record<string, ProductDetails> = {
   [productId(1)]: {
-    name: 'Lilac Embroidered Maxi Dress',
+    name: "Lilac Embroidered Maxi Dress",
     description:
-      'Demo product. Long-sleeved lilac maxi dress with an embroidered neckline.',
+      "Demo product. Long-sleeved lilac maxi dress with an embroidered neckline.",
     rentalPrice: 250000,
     rentalDurationDays: 4,
     imageUrl:
-      'https://images.unsplash.com/photo-1755483503918-6b0fa0573a0e?fm=jpg&q=80&w=1200&auto=format&fit=crop',
+      "https://images.unsplash.com/photo-1755483503918-6b0fa0573a0e?fm=jpg&q=80&w=1200&auto=format&fit=crop",
   },
   [productId(2)]: {
-    name: 'Blush Pink Ruffle Kaftan',
+    name: "Blush Pink Ruffle Kaftan",
     description:
-      'Demo product. Pink kaftan with an embellished yoke and ruffled edges.',
+      "Demo product. Pink kaftan with an embellished yoke and ruffled edges.",
     rentalPrice: 300000,
     rentalDurationDays: 4,
     imageUrl:
-      'https://images.unsplash.com/photo-1755483503819-697f5c6611ca?fm=jpg&q=80&w=1200&auto=format&fit=crop',
+      "https://images.unsplash.com/photo-1755483503819-697f5c6611ca?fm=jpg&q=80&w=1200&auto=format&fit=crop",
   },
   [productId(3)]: {
-    name: 'Maroon Embroidered Maxi Dress',
+    name: "Maroon Embroidered Maxi Dress",
     description:
-      'Demo product. Long-sleeved maroon maxi dress with floral embroidery on the front.',
+      "Demo product. Long-sleeved maroon maxi dress with floral embroidery on the front.",
     rentalPrice: 325000,
     rentalDurationDays: 4,
     imageUrl:
-      'https://images.unsplash.com/photo-1755483503991-41ea3f121968?fm=jpg&q=80&w=1200&auto=format&fit=crop',
+      "https://images.unsplash.com/photo-1755483503991-41ea3f121968?fm=jpg&q=80&w=1200&auto=format&fit=crop",
   },
   [productId(4)]: {
-    name: 'Sky Blue Embellished Maxi Dress',
+    name: "Sky Blue Embellished Maxi Dress",
     description:
-      'Demo product. Long-sleeved light blue maxi dress with scattered embellishments.',
+      "Demo product. Long-sleeved light blue maxi dress with scattered embellishments.",
     rentalPrice: 275000,
     rentalDurationDays: 4,
     imageUrl:
-      'https://images.unsplash.com/photo-1755483503889-e4a79e94a806?fm=jpg&q=80&w=1200&auto=format&fit=crop',
+      "https://images.unsplash.com/photo-1755483503889-e4a79e94a806?fm=jpg&q=80&w=1200&auto=format&fit=crop",
   },
   [productId(5)]: {
-    name: 'Navy Cape Maxi Dress',
+    name: "Navy Cape Maxi Dress",
     description:
-      'Demo product. Navy maxi dress with a sheer cape overlay and an embellished collar.',
+      "Demo product. Navy maxi dress with a sheer cape overlay and an embellished collar.",
     rentalPrice: 350000,
     rentalDurationDays: 4,
     imageUrl:
-      'https://images.unsplash.com/photo-1755483503862-7320d7fa288b?fm=jpg&q=80&w=1200&auto=format&fit=crop',
+      "https://images.unsplash.com/photo-1755483503862-7320d7fa288b?fm=jpg&q=80&w=1200&auto=format&fit=crop",
   },
   [productId(6)]: {
-    name: 'White Embroidered Maxi Dress',
+    name: "White Embroidered Maxi Dress",
     description:
-      'Demo product. Long-sleeved white maxi dress with diagonal embroidered details.',
+      "Demo product. Long-sleeved white maxi dress with diagonal embroidered details.",
     rentalPrice: 250000,
     rentalDurationDays: 4,
     imageUrl:
-      'https://images.unsplash.com/photo-1755483504083-e774c05cab68?fm=jpg&q=80&w=1200&auto=format&fit=crop',
+      "https://images.unsplash.com/photo-1755483504083-e774c05cab68?fm=jpg&q=80&w=1200&auto=format&fit=crop",
   },
 };
 
@@ -176,16 +385,17 @@ type ExistingDetails = {
 export function detailsState(
   existing: ExistingDetails,
   plan: ProductDetails,
-): 'empty' | 'seeded' | 'conflict' {
+): "empty" | "seeded" | "conflict" {
   const keys = Object.keys(plan) as (keyof ProductDetails)[];
-  if (keys.every((k) => existing[k] === null)) return 'empty';
-  return keys.every((k) => existing[k] === plan[k]) ? 'seeded' : 'conflict';
+  if (keys.every((k) => existing[k] === null)) return "empty";
+  return keys.every((k) => existing[k] === plan[k]) ? "seeded" : "conflict";
 }
 
 type ExistingReview = {
   id: string;
   productId: string;
   fitFeedback: FitFeedback | null;
+  createdAt: Date;
 };
 
 type ProductConflict = {
@@ -197,8 +407,9 @@ type ProductConflict = {
 
 // Membandingkan review yang sudah ada di database dengan rencana seed.
 // - unexpected: review pada product demo dengan ID yang tidak direncanakan.
-// - mismatched: review dengan ID demo tetapi productId/fitFeedback berbeda
-//   (dikelompokkan ke product demo yang skenarionya akan rusak).
+// - mismatched: review dengan ID demo tetapi productId/fitFeedback/createdAt
+//   berbeda (dikelompokkan ke product demo yang skenarionya akan rusak).
+//   createdAt dibandingkan per milidetik (getTime), sesuai TIMESTAMP(3).
 // Review demo yang sudah ada dan isinya sama bukan konflik.
 export function findReviewConflicts(
   existing: ExistingReview[],
@@ -210,7 +421,7 @@ export function findReviewConflicts(
 
   const record = (
     productId: string,
-    kind: 'unexpected' | 'mismatched',
+    kind: "unexpected" | "mismatched",
     reviewId: string,
   ): void => {
     const entry = byProduct.get(productId) ?? {
@@ -227,12 +438,13 @@ export function findReviewConflicts(
   for (const review of existing) {
     const expected = planned.get(review.id);
     if (!expected) {
-      record(review.productId, 'unexpected', review.id);
+      record(review.productId, "unexpected", review.id);
     } else if (
       expected.productId !== review.productId ||
-      expected.fitFeedback !== review.fitFeedback
+      expected.fitFeedback !== review.fitFeedback ||
+      expected.createdAt.getTime() !== review.createdAt.getTime()
     ) {
-      record(expected.productId, 'mismatched', review.id);
+      record(expected.productId, "mismatched", review.id);
     }
   }
 
@@ -241,14 +453,14 @@ export function findReviewConflicts(
 
 // Menyembunyikan connection string jika muncul di pesan error.
 function redact(message: string): string {
-  return message.replace(/postgres(ql)?:\/\/\S+/gi, 'postgresql://<redacted>');
+  return message.replace(/postgres(ql)?:\/\/\S+/gi, "postgresql://<redacted>");
 }
 
 async function main(): Promise<void> {
-  const apply = process.argv.includes('--apply');
+  const apply = process.argv.includes("--apply");
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error('DATABASE_URL is not set (checked environment and .env).');
+    throw new Error("DATABASE_URL is not set (checked environment and .env).");
   }
 
   const products = DEMO_PRODUCTS.map((p) => ({
@@ -287,10 +499,10 @@ async function main(): Promise<void> {
           { id: { in: reviews.map((r) => r.id) } },
         ],
       },
-      select: { id: true, productId: true, fitFeedback: true },
+      select: { id: true, productId: true, fitFeedback: true, createdAt: true },
     });
 
-    console.log('Connection OK (read-only queries succeeded).');
+    console.log("Connection OK (read-only queries succeeded).");
     console.log(`Current rows: Product=${productTotal}, Review=${reviewTotal}`);
 
     // Jika data yang ada tidak sesuai skenario demo, hentikan tanpa menulis.
@@ -298,12 +510,12 @@ async function main(): Promise<void> {
     if (conflicts.length > 0) {
       console.error(
         `\nAborting: ${conflicts.length} demo product(s) have existing reviews ` +
-          'that do not match the seed plan. Nothing was written.',
+          "that do not match the seed plan. Nothing was written.",
       );
       for (const c of conflicts) {
         console.error(
           `  ${c.productId}: unexpected=${c.unexpected}, ` +
-            `mismatched=${c.mismatched} -> ${c.reviewIds.join(', ')}`,
+            `mismatched=${c.mismatched} -> ${c.reviewIds.join(", ")}`,
         );
       }
       process.exitCode = 1;
@@ -314,30 +526,30 @@ async function main(): Promise<void> {
     const states = new Map(
       existingProducts.map((p) => [p.id, detailsState(p, DEMO_DETAILS[p.id])]),
     );
-    const changed = [...states].filter(([, state]) => state === 'conflict');
+    const changed = [...states].filter(([, state]) => state === "conflict");
     if (changed.length > 0) {
       console.error(
         `\nAborting: ${changed.length} demo product(s) have details that ` +
-          'differ from the seed plan. Nothing was written.',
+          "differ from the seed plan. Nothing was written.",
       );
       for (const [id] of changed) console.error(`  ${id}`);
       process.exitCode = 1;
       return;
     }
     const toFill = [...states]
-      .filter(([, state]) => state === 'empty')
+      .filter(([, state]) => state === "empty")
       .map(([id]) => id);
 
     const existingReviewIds = new Set(existingReviews.map((r) => r.id));
 
-    console.log('\nDemo seed plan:');
+    console.log("\nDemo seed plan:");
     for (const p of DEMO_PRODUCTS) {
-      const status = states.get(p.id) ?? 'new';
+      const status = states.get(p.id) ?? "new";
       const newReviews = p.reviews.filter(
         (r) => !existingReviewIds.has(r.id),
       ).length;
       const feedback =
-        p.reviews.map((r) => r.fitFeedback ?? 'null').join(', ') || '-';
+        p.reviews.map((r) => r.fitFeedback ?? "null").join(", ") || "-";
       console.log(
         `  ${p.id} [${status}] ${p.scenario}\n` +
           `    reviews: ${p.reviews.length} (new: ${newReviews}) -> ${feedback}`,
@@ -351,7 +563,7 @@ async function main(): Promise<void> {
 
     if (!apply) {
       console.log(
-        '\nDRY RUN: nothing was written. Re-run with --apply to write.',
+        "\nDRY RUN: nothing was written. Re-run with --apply to write.",
       );
       return;
     }
@@ -376,7 +588,9 @@ async function main(): Promise<void> {
           data: DEMO_DETAILS[id],
         });
         if (filled.count !== 1) {
-          throw new Error(`Product ${id} changed while seeding; nothing written.`);
+          throw new Error(
+            `Product ${id} changed while seeding; nothing written.`,
+          );
         }
       }
       const reviewResult = await tx.review.createMany({
@@ -399,13 +613,13 @@ main().catch((error: unknown) => {
   console.error(`Seed failed: ${redact(message)}`);
   // P2021 = tabel tidak ada: migration belum diterapkan ke database ini.
   const code =
-    typeof error === 'object' && error !== null && 'code' in error
+    typeof error === "object" && error !== null && "code" in error
       ? error.code
       : undefined;
-  if (code === 'P2021') {
+  if (code === "P2021") {
     console.error(
-      'Hint: the database tables are missing. Apply the Prisma migrations ' +
-        'first (see docs/database.md).',
+      "Hint: the database tables are missing. Apply the Prisma migrations " +
+        "first (see docs/database.md).",
     );
   }
   process.exitCode = 1;
