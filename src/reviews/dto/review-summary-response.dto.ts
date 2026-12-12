@@ -18,23 +18,42 @@ export enum OverallFit {
 }
 
 export class FitDistributionDto {
-  @ApiProperty({ description: 'Percentage (0–100).', example: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  RUNS_SMALL: number;
+  @ApiProperty({ type: () => FitDistributionItemDto,
+    example: { count: 2, percentage: 20 }
+  })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FitDistributionItemDto)
+  RUNS_SMALL: FitDistributionItemDto;
 
-  @ApiProperty({ description: 'Percentage (0–100).', example: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(100)
-  TRUE_TO_SIZE: number;
+  @ApiProperty({ type: () => FitDistributionItemDto,
+    example: { count: 7, percentageL: 70 }
+   })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FitDistributionItemDto)
+  TRUE_TO_SIZE: FitDistributionItemDto;
 
-  @ApiProperty({ description: 'Percentage (0–100).', example: 0 })
+  @ApiProperty({ type: () => FitDistributionItemDto,
+    example: { count: 1, percentage: 10}
+   })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FitDistributionItemDto)
+  RUNS_LARGE: FitDistributionItemDto;
+}
+
+export class FitDistributionItemDto {
+  @ApiProperty({ description: 'Number of responses for this fit option.'})
+  @Min(0)
+  @IsInt()
+  count: number;
+
+  @ApiProperty({description: 'Percentage of total responses (0–100).'})
   @IsInt()
   @Min(0)
   @Max(100)
-  RUNS_LARGE: number;
+  percentage: number
 }
 
 export class FitSummaryDto {
