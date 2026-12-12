@@ -1,16 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ReviewsRepository } from './reviews.repository';
-import {
-  FitSummaryDto,
-  ReviewSummaryResponseDto,
-} from './dto/review-summary-response.dto';
+import { ReviewSummaryResponseDto } from './dto/review-summary-response.dto';
 import { calculateFitSummary } from './fit-summary';
 
 @Injectable()
 export class ReviewsService {
   constructor(private readonly reviewsRepository: ReviewsRepository) {}
 
-  //method untuk menemukan product Id
+  // Ringkasan review sebuah produk: jumlah review dan ringkasan fitting.
   async findOne(productId: string): Promise<ReviewSummaryResponseDto> {
     const isProductExist =
       await this.reviewsRepository.findProductById(productId);
@@ -18,30 +15,22 @@ export class ReviewsService {
       throw new NotFoundException(`Product ${productId} was not found`);
     }
 
+    // reviewCount menghitung semua review, termasuk yang fitFeedback-nya null.
     const reviewCount = await this.getReviewCount(productId);
 
-    // Mengambil seluruh feedback fitting yang tidak null.
+    // Hanya feedback yang tidak null yang masuk ke perhitungan fitting.
     const fitFeedback =
       await this.reviewsRepository.findFitFeedbackByProductId(productId);
-    // Menghitung distribusi fitting berdasarkan feedback yang tersedia.
-    const calculatedFitSummary = calculateFitSummary(fitFeedback);
-
-   const fitSummary: FitSummaryDto = {
-    totalResponses: calculatedFitSummary.totalResponses,
-    overallFit: calculatedFitSummary.overallFit,
-    distribution: calculatedFitSummary.distribution,
-  };
 
     return {
       reviewCount,
-      fitSummary,
+      fitSummary: calculateFitSummary(fitFeedback),
     };
   }
 
-  // Mengambil total jumlah review berdasarkan productID
-  // Proses pengambilan data diserahkan ke ReviewsRepository
- async getReviewCount(productId: string): Promise<number> {
-  const count = await this.reviewsRepository.countByProductId(productId);
-
-  return count;
-}}
+  // Mengambil total jumlah review berdasarkan productId.
+  // Proses pengambilan data diserahkan ke ReviewsRepository.
+  async getReviewCount(productId: string): Promise<number> {
+    return this.reviewsRepository.countByProductId(productId);
+  }
+}
