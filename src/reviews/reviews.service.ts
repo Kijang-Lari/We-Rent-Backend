@@ -7,6 +7,7 @@ import {
   OverallFit,
 } from './dto/review-summary-response.dto';
 import type { Product } from '../../generated/prisma/client';
+import { calculateFitSummary } from './fit-summary';
 
 @Injectable()
 export class ReviewsService {
@@ -14,12 +15,19 @@ export class ReviewsService {
 
   //method untuk menemukan product Id
   async findOne(productId: string): Promise<ReviewSummaryResponseDto> {
-    const isProductExist = await this.reviewsRepository.findProductById(productId);
+    const isProductExist =
+      await this.reviewsRepository.findProductById(productId);
     if (!isProductExist) {
       throw new NotFoundException(`Product ${productId} was not found`);
     }
 
     const reviewCount = await this.getReviewCount(productId);
+
+    // Mengambil seluruh feedback fitting yang tidak null.
+    const fitFeedback =
+      await this.reviewsRepository.findFitFeedbackByProductId(productId);
+    // Menghitung distribusi fitting berdasarkan feedback yang tersedia.
+    const calculatedFitSummary = calculateFitSummary(fitFeedback);
 
     const fitSummary: FitSummaryDto = {
       totalResponses: 0,
@@ -28,12 +36,12 @@ export class ReviewsService {
         RUNS_SMALL: 0,
         TRUE_TO_SIZE: 0,
         RUNS_LARGE: 0,
-      }
-
+      },
     };
 
     return {
-      reviewCount, fitSummary
+      reviewCount,
+      fitSummary,
     };
   }
 
