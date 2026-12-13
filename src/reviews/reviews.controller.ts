@@ -1,12 +1,22 @@
 import { ReviewsService } from './reviews.service';
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Sse } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ReviewSummaryResponseDto } from './dto/review-summary-response.dto';
+import { ReviewEventsService } from './review-events.service';
+import { Observable } from 'rxjs';
 
 @ApiTags('Reviews')
 @Controller('products')
 export class ReviewsController {
-  constructor(private readonly reviewsService: ReviewsService) {}
+  constructor(private readonly reviewsService: ReviewsService, private readonly reviewEventService: ReviewEventsService) {}
+
+  @Sse(':productId/review-summary/events')
+  reviewSummaryEvents(
+    @Param('productId') productId: string,
+  ): Observable<MessageEvent> {
+    return this.reviewEventService.subscribe(productId);
+  }
+
 
   @Get(':productId/review-summary')
   @ApiOperation({
@@ -47,4 +57,5 @@ export class ReviewsController {
   getReviewSummary(@Param('productId') productId: string) {
     return this.reviewsService.findOne(productId);
   }
+
 }
