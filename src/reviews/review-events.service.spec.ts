@@ -96,7 +96,30 @@ describe('ReviewEventsService', () => {
     subscribtionB.unsubscribe();
   })
 
+  //Tes 5
+  it('Event tidak boleh hilang ketika ada satu user disconnect', () => {
+        const productId = 'produk-123';
 
+        const streamA = service.subscribe(productId);
+        const streamB = service.subscribe(productId);
 
+        const terimaEventA: MessageEvent[] = [];
+        const terimaEventB: MessageEvent[] = [];
+
+        const subscribtionA = streamA.subscribe((item) => {
+            terimaEventA.push(item)
+        });
+        const subscribtionB = streamB.subscribe((item) => {
+            terimaEventB.push(item)
+        });
+
+        subscribtionA.unsubscribe();
+
+        service.publish(productId);
+        expect(terimaEventA).toHaveLength(0);
+        expect(terimaEventB).toHaveLength(1);
+
+        subscribtionB.unsubscribe();
+  })
 
 });
