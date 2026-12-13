@@ -56,6 +56,23 @@ describe('ReviewEventsService', () => {
     
   })
 
+  //Tes 3 
+  it('Harusnya listener berhenti menerima event setelah unsubcribe', () => {
+    const productId = 'produk-123';
+    const stream = service.subscribe(productId);
+
+    const terimaEvent: MessageEvent[] = [];
+    const subscription = stream.subscribe((item) => {
+        terimaEvent.push(item)
+    })
+
+    subscription.unsubscribe()
+
+    service.publish(productId);
+    expect(terimaEvent).toHaveLength(0)
+
+  })
+
 
 
 
