@@ -27,7 +27,7 @@ describe('ReviewEventsService', () => {
         }
     })
     subscribtion.unsubscribe();
-  })
+  });
 
   //Tes 2
   it('Produk A tidak boleh menerima produk B', () => {
@@ -53,8 +53,7 @@ describe('ReviewEventsService', () => {
 
     subscribtionA.unsubscribe();
     subscribtionB.unsubscribe();
-    
-  })
+  });
 
   //Tes 3 
   it('Harusnya listener berhenti menerima event setelah unsubcribe', () => {
@@ -66,14 +65,36 @@ describe('ReviewEventsService', () => {
         terimaEvent.push(item)
     })
 
-    subscription.unsubscribe()
+    subscription.unsubscribe();
 
     service.publish(productId);
-    expect(terimaEvent).toHaveLength(0)
+    expect(terimaEvent).toHaveLength(0);
+  });
 
+  //Tes 4
+  it('Multiple listener pada produk yang sama', () => {
+    const productId = 'produk-123';
+
+    const streamA = service.subscribe(productId);
+    const streamB = service.subscribe(productId);
+
+    const terimaEventA: MessageEvent[] = [];
+    const terimaeventB: MessageEvent[] = [];
+
+    const subscribtionA = streamA.subscribe((item) => {
+        terimaEventA.push(item)
+    });
+    const subscribtionB = streamB.subscribe((item) => {
+        terimaeventB.push(item)
+    });
+
+    service.publish(productId)
+    expect(terimaEventA).toHaveLength(1);
+    expect(terimaeventB).toHaveLength(1);
+
+    subscribtionA.unsubscribe();
+    subscribtionB.unsubscribe();
   })
-
-
 
 
 
