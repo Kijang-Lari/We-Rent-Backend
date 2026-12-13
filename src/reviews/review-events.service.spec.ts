@@ -122,4 +122,27 @@ describe('ReviewEventsService', () => {
         subscribtionB.unsubscribe();
   })
 
+  //Tes 6
+  it('Subject harus dibersihkan ketika semua user disconnect', () => {
+        const productId = 'produk-123';
+        
+        const streamA = service.subscribe(productId);
+        const terimaEventA: MessageEvent[] = [];
+        const subscribtionA = streamA.subscribe((item) => {
+            terimaEventA.push(item)
+        });
+        subscribtionA.unsubscribe();
+
+        const streamB = service.subscribe(productId);
+        const terimaEventB: MessageEvent[] = [];
+        const subscribtionB = streamB.subscribe((item) => {
+            terimaEventB.push(item)
+        });
+
+        service.publish(productId);
+        expect(terimaEventB).toHaveLength(1);
+
+        subscribtionB.unsubscribe();
+  })
+
 });
