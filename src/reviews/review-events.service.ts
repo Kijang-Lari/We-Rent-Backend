@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Subject, Observable } from "rxjs";
+import { Subject, Observable, finalize } from "rxjs";
 
 @Injectable()
 export class ReviewEventsService {
@@ -12,7 +12,13 @@ export class ReviewEventsService {
             subject = new Subject<MessageEvent>();
             this.productEvents.set(productId, subject)
         }
-        return subject.asObservable();
+        return subject.asObservable().pipe(
+            finalize(() => {
+                if(subject.observed === false && this.productEvents.get(productId) === subject) {
+                    this.productEvents.delete(productId)
+                }
+            })
+        )
     }
 
     publish(productId: string): void {
@@ -26,4 +32,6 @@ export class ReviewEventsService {
             data: { productId }
         } as MessageEvent )
     }
+
+    
 }   
