@@ -30,10 +30,35 @@ describe('ReviewEventsService', () => {
   })
 
   //Tes 2
+  it('Produk A tidak boleh menerima produk B', () => {
+    const produkA = 'ProdukA-123';
+    const produkB = 'ProdukB-123';
+
+    const streamA = service.subscribe(produkA);
+    const streamB = service.subscribe(produkB);
+
+    const terimaEventA: MessageEvent[] = [];
+    const terimaEventB: MessageEvent[] = [];
+
+    const subscribtionA = streamA.subscribe((produk) => {
+        terimaEventA.push(produk)
+    });
+    const subscribtionB = streamB.subscribe((produk) => {
+        terimaEventB.push(produk)
+    });
+
+    service.publish(produkA);
+    expect(terimaEventA).toHaveLength(1);
+    expect(terimaEventB).toHaveLength(0);
+
+    subscribtionA.unsubscribe();
+    subscribtionB.unsubscribe();
+    
+  })
 
 
 
 
 
-  
+
 });
