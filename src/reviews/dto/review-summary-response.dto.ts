@@ -1,4 +1,5 @@
 import {
+  IsString,
   IsEnum,
   IsInt,
   IsNumber,
@@ -113,6 +114,13 @@ export class FitSummaryDto {
 }
 
 export class ReviewSummaryResponseDto {
+  @ApiProperty({
+    description: 'Product ID',
+    example: '00000000-0000-4000-a000-000000000002',
+  })
+  @IsString()
+  productId: string;
+
   @ApiProperty({
     description:
       'Number of reviews for the product, including reviews without fit ' +
