@@ -23,6 +23,7 @@ export class ReviewsService {
       await this.reviewsRepository.findFitFeedbackByProductId(productId);
 
     return {
+      productId,
       reviewCount,
       fitSummary: calculateFitSummary(fitFeedback),
     };
