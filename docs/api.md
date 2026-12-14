@@ -15,7 +15,10 @@ code. Update the decorators when an endpoint changes.
 
 There is no global prefix or version segment. Paths start at the root, for
 example `http://localhost:<PORT>/products`. Responses are JSON, except `GET /`,
-which returns plain text.
+which returns plain text, and the SSE stream.
+
+Production and frontend setup (base URLs, CORS, polling) are described in
+[`frontend-integration.md`](./frontend-integration.md).
 
 ## Authentication
 
@@ -31,6 +34,7 @@ not cause an error.
 | Products | `GET /products?page=1&limit=20` | Product list, newest first, with `meta` pagination. `page` ≥ 1, `limit` 1–50; otherwise 400. |
 | Products | `GET /products/:id` | Product details. 400 if `id` is not a UUID, 404 if not found. |
 | Reviews | `GET /products/:productId/review-summary` | Review count and overall fit summary for a product (see [Review summary](#review-summary)). 404 if the product does not exist. |
+| Reviews | `GET /products/:productId/review-summary/events` | Server-Sent Events stream with `review-summary.updated` events. Listed in Swagger, but without a description or response schema. No events are published yet (see [`frontend-integration.md`](./frontend-integration.md#sse-endpoint-connects-but-sends-no-events-yet)). |
 
 Errors use the standard NestJS shape:
 
@@ -54,6 +58,7 @@ response.
 
 | Field | Type | Meaning |
 |---|---|---|
+| `productId` | string | The requested product ID. |
 | `reviewCount` | integer | All reviews of the product, **including** reviews without fit feedback. |
 | `fitSummary.totalResponses` | integer | Reviews **with** fit feedback (`RUNS_SMALL`, `TRUE_TO_SIZE` or `RUNS_LARGE`). Can be lower than `reviewCount`. |
 | `fitSummary.distribution.<OPTION>.count` | integer | Reviews that chose this option. |
@@ -109,6 +114,7 @@ feedback):
 
 ```json
 {
+  "productId": "00000000-0000-4000-a000-000000000003",
   "reviewCount": 7,
   "fitSummary": {
     "totalResponses": 6,
@@ -126,6 +132,7 @@ Tie between two options (demo product `…005`):
 
 ```json
 {
+  "productId": "00000000-0000-4000-a000-000000000005",
   "reviewCount": 6,
   "fitSummary": {
     "totalResponses": 5,
@@ -144,6 +151,7 @@ any reviews returns the same `fitSummary` with `reviewCount: 0`:
 
 ```json
 {
+  "productId": "00000000-0000-4000-a000-000000000006",
   "reviewCount": 3,
   "fitSummary": {
     "totalResponses": 0,
