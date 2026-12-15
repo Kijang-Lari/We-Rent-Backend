@@ -7,6 +7,7 @@ jest.mock('./reviews.repository', () => ({
 import { NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import type { ReviewsRepository } from './reviews.repository';
+import { ReviewEventsService } from './review-events.service';
 import { OverallFit } from './dto/review-summary-response.dto';
 
 const PRODUCT_ID = '00000000-0000-4000-a000-000000000003';
@@ -30,6 +31,7 @@ describe('ReviewsService', () => {
     // Menggunakan mock repository sebagai dependency ReviewsService.
     reviewsService = new ReviewsService(
       reviewsRepositoryMock as unknown as ReviewsRepository,
+      { publish: jest.fn() } as unknown as ReviewEventsService,
     );
   });
 
@@ -77,6 +79,7 @@ describe('ReviewsService', () => {
       const result = await reviewsService.findOne(PRODUCT_ID);
 
       expect(result).toEqual({
+        productId: PRODUCT_ID,
         reviewCount: 7,
         fitSummary: {
           totalResponses: 6,
@@ -119,6 +122,7 @@ describe('ReviewsService', () => {
       reviewsRepositoryMock.findFitFeedbackByProductId.mockResolvedValue([]);
 
       await expect(reviewsService.findOne(PRODUCT_ID)).resolves.toEqual({
+        productId: PRODUCT_ID,
         reviewCount: 0,
         fitSummary: {
           totalResponses: 0,

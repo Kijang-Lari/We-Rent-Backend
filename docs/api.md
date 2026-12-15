@@ -22,9 +22,9 @@ Production and frontend setup (base URLs, CORS, polling) are described in
 
 ## Authentication
 
-No authentication is implemented. Every current endpoint is public and
-read-only. An `Authorization` header sent by the frontend is ignored and does
-not cause an error.
+No authentication is implemented. All endpoints are public, including the
+review write endpoints. An `Authorization` header sent by the frontend is
+ignored and does not cause an error.
 
 ## Endpoint groups
 
@@ -34,7 +34,10 @@ not cause an error.
 | Products | `GET /products?page=1&limit=20` | Product list, newest first, with `meta` pagination. `page` ≥ 1, `limit` 1–50; otherwise 400. |
 | Products | `GET /products/:id` | Product details. 400 if `id` is not a UUID, 404 if not found. |
 | Reviews | `GET /products/:productId/review-summary` | Review count and overall fit summary for a product (see [Review summary](#review-summary)). 404 if the product does not exist. |
-| Reviews | `GET /products/:productId/review-summary/events` | Server-Sent Events stream with `review-summary.updated` events. Listed in Swagger, but without a description or response schema. No events are published yet (see [`frontend-integration.md`](./frontend-integration.md#sse-endpoint-connects-but-sends-no-events-yet)). |
+| Reviews | `GET /products/:productId/review-summary/events` | Server-Sent Events stream for review-summary updates (see [Live review summary events](#live-review-summary-events)). |
+| Reviews | `POST /products/:productId/reviews` | Create a review and publish a summary update event. 400 for invalid input; 404 if the product does not exist. |
+| Reviews | `PATCH /products/:productId/reviews/:reviewId` | Update a review's fit feedback and publish an event if it changes. 400 for invalid input; 404 if the review does not belong to the product. |
+
 
 Errors use the standard NestJS shape:
 
@@ -167,6 +170,44 @@ any reviews returns the same `fitSummary` with `reviewCount: 0`:
 
 JSON numbers have no fixed number of decimals: `40` and `40.00` are the same
 value. Format percentages for display in the frontend.
+
+## Live review summary events
+
+Connect to `GET /products/:productId/review-summary/events` with
+`Accept: text/event-stream`. When an update is published, the server sends an
+event named `review-summary.updated` with `{ "productId": "<productId>" }` as
+its data. Clients can then request
+`GET /products/:productId/review-summary` to retrieve the latest summary.
+
+The stream is live-only: events published while a client is disconnected (or
+before it subscribes) are not replayed. The `ReviewEventsService` is exported by
+`ReviewsModule`; a future review write handler should call
+`publish(productId)` after its database write succeeds. The review write
+endpoints below publish this event after successful changes.
+
+## Writing reviews
+
+Review writes are public because authentication is not implemented. Both
+write endpoints accept a JSON body with a required `fitFeedback` field:
+
+```json
+{ "fitFeedback": "TRUE_TO_SIZE" }
+```
+
+The value must be `RUNS_SMALL`, `TRUE_TO_SIZE`, `RUNS_LARGE`, or `null`. Use
+`null` to create a review without fit feedback or clear it in a patch. Unknown
+body fields are rejected.
+
+- `POST /products/:productId/reviews` creates a review and returns its `id`,
+  `productId`, `fitFeedback` and `createdAt` with status `201`.
+- `PATCH /products/:productId/reviews/:reviewId` updates the fit feedback and
+  returns the review with status `200`. The review must belong to the product
+  in the URL.
+
+The server publishes `review-summary.updated` only after a successful create
+or an actual fit-feedback change. A patch with the existing value does not
+publish an event. Clients should refetch the review summary after receiving the
+event.
 
 Database fields, the demo seed and migrations are described in
 [`database.md`](./database.md).

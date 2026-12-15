@@ -31,8 +31,8 @@ async function bootstrap() {
     .setTitle('WeRent Backend API')
     .setDescription(
       'Product catalogue and review summary API for the WeRent Product ' +
-        'Detail Page. All current endpoints are public and read-only; ' +
-        'no authentication is implemented yet.',
+        'Detail Page. All endpoints are public; no authentication is ' +
+        'implemented yet.',
     )
     .setVersion('1.0')
     .build();

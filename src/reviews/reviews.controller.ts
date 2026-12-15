@@ -1,14 +1,37 @@
 import { ReviewsService } from './reviews.service';
-import { Controller, Get, Param, Sse } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Sse,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { MessageEvent } from '@nestjs/common';
+import {
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ReviewSummaryResponseDto } from './dto/review-summary-response.dto';
 import { ReviewEventsService } from './review-events.service';
 import { Observable } from 'rxjs';
+import { SetReviewFitFeedbackDto } from './dto/set-review-fit-feedback.dto';
+import { ReviewResponseDto } from './dto/review-response.dto';
 
 @ApiTags('Reviews')
 @Controller('products')
 export class ReviewsController {
-  constructor(private readonly reviewsService: ReviewsService, private readonly reviewEventService: ReviewEventsService) {}
+  constructor(
+    private readonly reviewsService: ReviewsService,
+    private readonly reviewEventService: ReviewEventsService,
+  ) {}
 
   @Sse(':productId/review-summary/events')
   reviewSummaryEvents(
@@ -17,6 +40,74 @@ export class ReviewsController {
     return this.reviewEventService.subscribe(productId);
   }
 
+  @Post(':productId/reviews')
+  @ApiOperation({
+    summary: 'Create a review',
+    description:
+      'Creates a review with fit feedback and publishes a review-summary ' +
+      'update event after the database write succeeds.',
+  })
+  @ApiParam({
+    name: 'productId',
+    format: 'uuid',
+    description: 'Product ID.',
+  })
+  @ApiBody({ type: SetReviewFitFeedbackDto })
+  @ApiResponse({
+    status: 201,
+    description: 'The created review.',
+    type: ReviewResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid product ID or body.' })
+  @ApiResponse({ status: 404, description: 'No product with this ID.' })
+  @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+  createReview(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() dto: SetReviewFitFeedbackDto,
+  ) {
+    return this.reviewsService.createReview(productId, dto.fitFeedback);
+  }
+
+  @Patch(':productId/reviews/:reviewId')
+  @ApiOperation({
+    summary: 'Update a review fit feedback',
+    description:
+      'Updates the fit feedback for a review belonging to the product. ' +
+      'Publishes a review-summary update event only when the value changes.',
+  })
+  @ApiParam({
+    name: 'productId',
+    format: 'uuid',
+    description: 'Product ID.',
+  })
+  @ApiParam({
+    name: 'reviewId',
+    format: 'uuid',
+    description: 'Review ID.',
+  })
+  @ApiBody({ type: SetReviewFitFeedbackDto })
+  @ApiResponse({
+    status: 200,
+    description: 'The updated review.',
+    type: ReviewResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid ID or body.' })
+  @ApiResponse({
+    status: 404,
+    description: 'No review with this ID belongs to this product.',
+  })
+  @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+  updateReview(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() dto: SetReviewFitFeedbackDto,
+  ) {
+    return this.reviewsService.updateReview(
+      productId,
+      reviewId,
+      dto.fitFeedback,
+    );
+  }
 
   @Get(':productId/review-summary')
   @ApiOperation({
@@ -57,5 +148,4 @@ export class ReviewsController {
   getReviewSummary(@Param('productId') productId: string) {
     return this.reviewsService.findOne(productId);
   }
-
 }

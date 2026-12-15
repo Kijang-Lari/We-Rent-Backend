@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import type { Product } from '../../generated/prisma/client';
+import type { Product, Review } from '../../generated/prisma/client';
 import type { FitFeedback } from '../../generated/prisma/enums';
 
 @Injectable()
@@ -11,6 +11,44 @@ export class ReviewsRepository {
     return this.prisma.product.findUnique({
       where: {
         id: productId,
+      },
+    });
+  }
+
+  async createReview(
+    productId: string,
+    fitFeedback: FitFeedback | null,
+  ): Promise<Review> {
+    return this.prisma.review.create({
+      data: {
+        productId,
+        fitFeedback,
+      },
+    });
+  }
+
+  async findReviewByIdAndProductId(
+    reviewId: string,
+    productId: string,
+  ): Promise<Review | null> {
+    return this.prisma.review.findFirst({
+      where: {
+        id: reviewId,
+        productId,
+      },
+    });
+  }
+
+  async updateReview(
+    reviewId: string,
+    fitFeedback: FitFeedback | null,
+  ): Promise<Review> {
+    return this.prisma.review.update({
+      where: {
+        id: reviewId,
+      },
+      data: {
+        fitFeedback,
       },
     });
   }
