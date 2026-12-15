@@ -14,9 +14,10 @@ Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
 
 | Variable       | Used by                          | Notes |
 |----------------|----------------------------------|-------|
-| `PORT`         | NestJS app                       | Defaults to `3000` if empty. |
+| `PORT`         | NestJS app                       | Local default in `.env.example` is `3001` (the Next.js frontend uses `3000`). On Render, Render sets it. Falls back to `3000` if unset. |
 | `DATABASE_URL` | NestJS app, seed script, Prisma CLI (fallback) | Runtime connection. On Supabase this may be the pooler URL. |
 | `DIRECT_URL`   | Prisma CLI only (optional)       | Direct or session-pooler connection (port **5432**) for migrations. Supabase's transaction pooler (port 6543) is not suitable for migrations. If empty, the CLI uses `DATABASE_URL`. |
+| `CORS_ORIGINS` | NestJS app                       | Comma-separated browser origins allowed by CORS, for example `https://your-app.vercel.app`. If empty, cross-origin browser requests are blocked. |
 
 `src/main.ts` and `prisma/seed.ts` load `.env` with Node's built-in
 `process.loadEnvFile()`. Variables already set in the shell are not overwritten.
@@ -241,7 +242,74 @@ Detail fields and `imageUrl` can be `null`.
 
 ### Frontend integration note (CORS)
 
-The backend does not enable CORS. If the Next.js app calls these endpoints
-(or the review summary) from the browser, the backend must allow the
-frontend's origin. The allowed origins must be agreed with the team before
-this is added.
+CORS is enabled in `src/main.ts`. Allowed origins come only from
+`CORS_ORIGINS` (comma-separated, trailing slashes ignored); no frontend URL is
+hardcoded. If `CORS_ORIGINS` is empty, browsers block cross-origin requests.
+HTTP methods are not restricted (the `cors` package default: `GET`, `HEAD`,
+`PUT`, `PATCH`, `POST`, `DELETE`, plus `OPTIONS` preflight). Credentials
+(cookies) are not enabled because there is no cookie-based authentication yet.
+Agree the exact frontend origins with the team before setting the variable.
+
+## Deploying to Render
+
+The backend runs on Render as a Web Service. The frontend is hosted separately
+on Vercel.
+
+| Render setting | Value |
+|----------------|-------|
+| Build command  | `npm ci && npx prisma generate --config prisma7.config.ts && npm run build` |
+| Start command  | `npm run start:prod` (runs `dist/src/main.js`) |
+| Health check   | `GET /` |
+| Node.js        | `^22.12.0` (from `engines` in `package.json`; a `NODE_VERSION` env var on Render overrides it) |
+
+Do not set `NODE_ENV=production` for the build: `npm ci` would then skip the
+dev dependencies (`prisma`, `@nestjs/cli`, `typescript`) that the build needs.
+
+Render environment variables:
+
+| Variable       | Required | Value |
+|----------------|----------|-------|
+| `DATABASE_URL` | Yes      | Supabase **Session pooler** connection string (see below). |
+| `CORS_ORIGINS` | Yes      | Verified frontend origin(s), comma-separated. |
+| `PORT`         | No       | Set by Render automatically. |
+| `DIRECT_URL`   | No       | Leave unset on Render; migrations are not run from Render. |
+
+### Supabase connection for Render
+
+Use the shared pooler (Supavisor) in **session mode**:
+
+- Render is a persistent server with IPv4 outbound traffic. Supabase's direct
+  host (`db.<project-ref>.supabase.co`) is IPv6-only unless the IPv4 add-on is
+  enabled, while the shared pooler is IPv4. Supabase recommends the session
+  pooler for persistent backends on IPv4-only networks; transaction mode is
+  aimed at serverless functions.
+- Session mode supports prepared statements. Transaction mode (port 6543) does
+  not, and the `pgbouncer=true` workaround is documented for Prisma's own
+  connection, not for the `@prisma/adapter-pg` driver this app uses.
+
+Connection settings (copy the string from the Supabase dashboard: **Connect** →
+**Session pooler**; never commit it):
+
+- Format: `postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres`
+- User name: `postgres.<project-ref>` (the pooler needs the project ref).
+- Port: `5432` on the pooler host (port `6543` is transaction mode).
+- No `pgbouncer=true` parameter is needed in session mode.
+
+Things to watch on the first deploy:
+
+- Each app instance opens one `pg` pool (up to 10 connections by default), and
+  in session mode each one holds a database connection. One Render instance
+  is fine; if Supabase reports "max clients reached", lower the pool size in a
+  follow-up change.
+- If the URL that works locally raises an SSL certificate error on Render,
+  fix it in the environment variable, not in code.
+
+### Migrations in production
+
+Migrations are not part of the Render build or start command. Apply them
+manually, with team approval, from a developer machine:
+
+```bash
+npx prisma migrate status --config prisma7.config.ts   # read-only
+npx prisma migrate deploy --config prisma7.config.ts   # writes: approval first
+```

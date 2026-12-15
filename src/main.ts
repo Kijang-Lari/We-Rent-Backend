@@ -13,6 +13,19 @@ if (existsSync('.env')) {
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // CORS: origin yang diizinkan diatur lewat CORS_ORIGINS (dipisah koma),
+  // misalnya "https://we-rent.vercel.app,http://localhost:3000".
+  // Jika kosong, request lintas origin dari browser tetap diblokir.
+  // Methods tidak dibatasi: memakai default paket cors
+  // (GET, HEAD, PUT, PATCH, POST, DELETE) termasuk preflight OPTIONS.
+  const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+  app.enableCors({
+    origin: corsOrigins.length > 0 ? corsOrigins : false,
+  });
+
   // Swagger UI di /docs, spesifikasi OpenAPI (JSON) di /docs-json.
   const config = new DocumentBuilder()
     .setTitle('WeRent Backend API')
