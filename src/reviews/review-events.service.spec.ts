@@ -1,4 +1,5 @@
 import { ReviewEventsService } from './review-events.service';
+import { MessageEvent } from '@nestjs/common';
 
 describe('ReviewEventsService', () => {
   let service: ReviewEventsService;
