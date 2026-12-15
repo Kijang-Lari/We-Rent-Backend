@@ -12,6 +12,8 @@ import { ReviewsController } from '../reviews/reviews.controller';
 import { ReviewsService } from '../reviews/reviews.service';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
+import { ReviewEventsService } from '../reviews/review-events.service';
+import { subscribe } from 'diagnostics_channel';
 
 const PRODUCT_ID = '00000000-0000-4000-a000-000000000002';
 
@@ -28,6 +30,7 @@ describe('ProductsController (HTTP)', () => {
       providers: [
         { provide: ProductsService, useValue: productsService },
         { provide: ReviewsService, useValue: reviewsService },
+        { provide: ReviewEventsService, useValue: { subscribe: jest.fn(), publish: jest.fn() }}
       ],
     }).compile();
     app = moduleRef.createNestApplication();
