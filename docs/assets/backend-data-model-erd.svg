@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="720" viewBox="0 0 1440 720" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+<title id="title">WeRent — Backend Data Model (ERD)</title>
+<desc id="desc">Dua tabel: Product dan Review, relasi satu Product ke nol atau banyak Review melalui Review.productId, dan enum FitFeedback dengan nilai RUNS_SMALL, TRUE_TO_SIZE, RUNS_LARGE.</desc>
+<rect width="1440" height="720" fill="#ffffff"/>
+<text x="60" y="58" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#1f2937" text-anchor="start">WeRent — Backend Data Model (ERD)</text>
+<text x="60" y="86" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#6b7280" text-anchor="start">Struktur database aktual · PostgreSQL · sumber: prisma/schema.prisma dan prisma/migrations · 15 Desember 2026</text>
+<rect x="63" y="134" width="580" height="304" rx="10" fill="#e5e7eb"/>
+<rect x="60" y="130" width="580" height="304" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5"/>
+<path d="M60 140 a10 10 0 0 1 10 -10 h560 a10 10 0 0 1 10 10 v42 h-580 z" fill="#1e3a5f"/>
+<text x="78" y="163" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">Product</text>
+<text x="622" y="163" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#cbd5e1" text-anchor="end">tabel "Product"</text>
+<rect x="74" y="188.0" width="34" height="18" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="91.0" y="202.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">PK</text>
+<text x="120" y="205.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">id</text>
+<text x="292" y="205.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">String</text>
+<rect x="410" y="188.0" width="70" height="18" rx="4" fill="#f3f4f6" stroke="#374151" stroke-width="1"/>
+<text x="445.0" y="202.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">NOT NULL</text>
+<text x="496" y="205.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">@default(uuid())</text>
+<line x1="60" y1="218" x2="640" y2="218" stroke="#d1d5db"/>
+<rect x="61" y="218.5" width="578" height="35" fill="#f9fafb"/>
+<text x="120" y="241.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">name</text>
+<text x="292" y="241.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">String?</text>
+<rect x="410" y="224.0" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="435.0" y="238.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<line x1="60" y1="254" x2="640" y2="254" stroke="#d1d5db"/>
+<text x="120" y="277.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">description</text>
+<text x="292" y="277.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">String?</text>
+<rect x="410" y="260.0" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="435.0" y="274.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<line x1="60" y1="290" x2="640" y2="290" stroke="#d1d5db"/>
+<rect x="61" y="290.5" width="578" height="35" fill="#f9fafb"/>
+<text x="120" y="313.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">rentalPrice</text>
+<text x="292" y="313.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">Int?</text>
+<rect x="410" y="296.0" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="435.0" y="310.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<line x1="60" y1="326" x2="640" y2="326" stroke="#d1d5db"/>
+<text x="120" y="349.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">rentalDurationDays</text>
+<text x="292" y="349.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">Int?</text>
+<rect x="410" y="332.0" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="435.0" y="346.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<line x1="60" y1="362" x2="640" y2="362" stroke="#d1d5db"/>
+<rect x="61" y="362.5" width="578" height="35" fill="#f9fafb"/>
+<text x="120" y="385.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">imageUrl</text>
+<text x="292" y="385.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">String?</text>
+<rect x="410" y="368.0" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="435.0" y="382.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<line x1="60" y1="398" x2="640" y2="398" stroke="#d1d5db"/>
+<text x="120" y="421.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">createdAt</text>
+<text x="292" y="421.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">DateTime</text>
+<rect x="410" y="404.0" width="70" height="18" rx="4" fill="#f3f4f6" stroke="#374151" stroke-width="1"/>
+<text x="445.0" y="418.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">NOT NULL</text>
+<text x="496" y="421.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">now()</text>
+<rect x="793" y="134" width="600" height="196" rx="10" fill="#e5e7eb"/>
+<rect x="790" y="130" width="600" height="196" rx="10" fill="#ffffff" stroke="#1e3a5f" stroke-width="1.5"/>
+<path d="M790 140 a10 10 0 0 1 10 -10 h580 a10 10 0 0 1 10 10 v42 h-600 z" fill="#1e3a5f"/>
+<text x="808" y="163" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff" text-anchor="start">Review</text>
+<text x="1372" y="163" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#cbd5e1" text-anchor="end">tabel "Review"</text>
+<rect x="804" y="188.0" width="34" height="18" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="821.0" y="202.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">PK</text>
+<text x="850" y="205.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">id</text>
+<text x="1002" y="205.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">String</text>
+<rect x="1140" y="188.0" width="70" height="18" rx="4" fill="#f3f4f6" stroke="#374151" stroke-width="1"/>
+<text x="1175.0" y="202.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">NOT NULL</text>
+<text x="1226" y="205.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">@default(uuid())</text>
+<line x1="790" y1="218" x2="1390" y2="218" stroke="#d1d5db"/>
+<rect x="791" y="218.5" width="598" height="35" fill="#f9fafb"/>
+<rect x="804" y="224.0" width="34" height="18" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
+<text x="821.0" y="238.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="middle">FK</text>
+<text x="850" y="241.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">productId</text>
+<text x="1002" y="241.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">String</text>
+<rect x="1140" y="224.0" width="70" height="18" rx="4" fill="#f3f4f6" stroke="#374151" stroke-width="1"/>
+<text x="1175.0" y="238.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">NOT NULL</text>
+<text x="1226" y="241.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">index</text>
+<line x1="790" y1="254" x2="1390" y2="254" stroke="#d1d5db"/>
+<text x="850" y="277.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">fitFeedback</text>
+<text x="1002" y="277.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">FitFeedback?</text>
+<rect x="1140" y="260.0" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="1165.0" y="274.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<line x1="790" y1="290" x2="1390" y2="290" stroke="#d1d5db"/>
+<rect x="791" y="290.5" width="598" height="35" fill="#f9fafb"/>
+<text x="850" y="313.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="500" fill="#1f2937" text-anchor="start">createdAt</text>
+<text x="1002" y="313.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start">DateTime</text>
+<rect x="1140" y="296.0" width="70" height="18" rx="4" fill="#f3f4f6" stroke="#374151" stroke-width="1"/>
+<text x="1175.0" y="310.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">NOT NULL</text>
+<text x="1226" y="313.0" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">now()</text>
+<path d="M640 200.0 H715 V236.0 H790" fill="none" stroke="#1f2937" stroke-width="2"/>
+<line x1="652" y1="191.0" x2="652" y2="209.0" stroke="#1f2937" stroke-width="2"/>
+<line x1="660" y1="191.0" x2="660" y2="209.0" stroke="#1f2937" stroke-width="2"/>
+<path d="M774 236.0 L790 226.0 M774 236.0 L790 246.0 M774 236.0 L790 236.0" stroke="#1f2937" stroke-width="2" fill="none"/>
+<circle cx="764" cy="236.0" r="6" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<text x="715" y="186.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2937" text-anchor="middle">1</text>
+<text x="755" y="224.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2937" text-anchor="middle">0..N</text>
+<text x="715" y="264.0" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#6b7280" text-anchor="middle">memiliki</text>
+<rect x="790" y="366" width="250" height="150" rx="8" fill="#f8fafc" stroke="#d1d5db"/>
+<text x="806" y="392" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">Relasi Product → Review</text>
+<text x="806" y="418" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12.5" font-weight="400" fill="#1f2937" text-anchor="start">Review.productId → Product.id</text>
+<text x="806" y="438" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">FK: Review_productId_fkey</text>
+<text x="806" y="458" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">ON DELETE RESTRICT</text>
+<text x="806" y="478" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">ON UPDATE CASCADE</text>
+<text x="806" y="498" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">Index: Review_productId_idx</text>
+<rect x="1143" y="370" width="250" height="160" rx="10" fill="#e5e7eb"/>
+<rect x="1140" y="366" width="250" height="160" rx="10" fill="#ffffff" stroke="#5b21b6" stroke-width="1.5"/>
+<path d="M1140 376 a10 10 0 0 1 10 -10 h230 a10 10 0 0 1 10 10 v42 h-250 z" fill="#5b21b6"/>
+<text x="1158" y="399" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="start">FitFeedback</text>
+<text x="1372" y="399" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#ddd6fe" text-anchor="end">«enum»</text>
+<text x="1162" y="446" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="600" fill="#1f2937" text-anchor="start">RUNS_SMALL</text>
+<text x="1162" y="478" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="600" fill="#1f2937" text-anchor="start">TRUE_TO_SIZE</text>
+<text x="1162" y="510" font-family="'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="14" font-weight="600" fill="#1f2937" text-anchor="start">RUNS_LARGE</text>
+<path d="M1390 272.0 H1420 V392 H1390" fill="none" stroke="#5b21b6" stroke-width="1.6" stroke-dasharray="6 5"/>
+<path d="M1390 392 l10 -5 v10 z" fill="#5b21b6"/>
+<rect x="60" y="474" width="580" height="215" rx="8" fill="#f8fafc" stroke="#d1d5db"/>
+<text x="76" y="502" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2937" text-anchor="start">Legenda</text>
+<rect x="76" y="515" width="34" height="18" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="93.0" y="529" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">PK</text>
+<text x="120" y="532" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Primary key</text>
+<rect x="360" y="515" width="34" height="18" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
+<text x="377.0" y="529" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="middle">FK</text>
+<text x="404" y="532" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Foreign key</text>
+<rect x="76" y="543" width="50" height="18" rx="4" fill="#d1fae5" stroke="#047857" stroke-width="1"/>
+<text x="101.0" y="557" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">NULL</text>
+<text x="136" y="560" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Nullable (tipe Prisma bertanda ?)</text>
+<rect x="360" y="543" width="70" height="18" rx="4" fill="#f3f4f6" stroke="#374151" stroke-width="1"/>
+<text x="395.0" y="557" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#374151" text-anchor="middle">NOT NULL</text>
+<text x="440" y="560" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Wajib diisi</text>
+<line x1="76" y1="588" x2="112" y2="588" stroke="#1f2937" stroke-width="2"/>
+<line x1="88" y1="580" x2="88" y2="596" stroke="#1f2937" stroke-width="2"/>
+<line x1="96" y1="580" x2="96" y2="596" stroke="#1f2937" stroke-width="2"/>
+<text x="120" y="592" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Tepat satu</text>
+<line x1="360" y1="588" x2="396" y2="588" stroke="#1f2937" stroke-width="2"/>
+<circle cx="372" cy="588" r="5" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+<path d="M382 588 L396 580 M382 588 L396 596" stroke="#1f2937" stroke-width="2" fill="none"/>
+<text x="404" y="592" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Nol atau banyak</text>
+<line x1="76" y1="618" x2="112" y2="618" stroke="#5b21b6" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="120" y="622" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Kolom memakai tipe enum</text>
+<text x="76" y="652" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">@default(uuid()): ID dibuat oleh Prisma Client, bukan default database.</text>
+<text x="76" y="672" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">now(): default database CURRENT_TIMESTAMP. index: Review_productId_idx.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5YzY1NjJmMy1mNGNmLTQxYzctYWMzYS1hMzJkN2QwYTQ1YzEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFQNGLA613NrO0r7xw7dRHUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplOTA4YmU1YS1kN2RkLTRjMzMtYjY5Yi02ZTExOTA5Y2I5ZmNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNotvsf76RTqHZrwu7wki6WxQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggodfTrL/FqRnsfzVYbeS/4sda262mnAMFyjiuixNIcbmkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHcvZ3MsWTQDc8lwsUjKqu0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAgrS2vIBa3fWAFSw796YZytPGRAfQ4UsGeofDQjV3QBZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUhaZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjljNjU2MmYzLWY0Y2YtNDFjNy1hYzNhLWEzMmQ3ZDBhNDVjMS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmVhMmNhNjY3LTJiZjktNDkyOC05MzU0LTk0MmNmZjg4NmM0N3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCh19Osv8WpGex/NVht5L/ix1rbraacAwXKOK6LE0hxuaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggShJUwy7tH6TvkRyVX5yRhJPEKviNq+MIZIasq8Lvd5KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggrbEi62axPDFGOePfnk4nHhs8N/ad+fOl76ZmRnsmm110Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHxXSCKu/m+TtabwErMJ4ap2SOmgDu3u1F2jzDM6J1setJ4/cOGHXv4/d3cBu3upqBaYTxHyM4Rrlv6iblO1IPU=</c2pa:manifest></metadata></svg>
